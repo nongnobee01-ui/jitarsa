@@ -3,8 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1f2a17">
-<title>กอร.สั่งการ — ภาพรวมกำลังพลประจำจุด</title>
+<meta name="theme-color" content="#0b4aa8">
+<title>กอร.สั่งการ — จิตอาสาบรรยาย ศอญ.</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nongnobee01-ui.github.io/jitarsa/command.html">
+<meta property="og:title" content="กอร.สั่งการ — จิตอาสาบรรยาย">
+<meta property="og:description" content="ภาพรวมจิตอาสาประจำพื้นที่รับเสด็จฯ 16 ธ.ค. 69 และช่องสั่งการ">
+<meta property="og:image" content="https://nongnobee01-ui.github.io/jitarsa/img/og-image.jpg">
+<meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -12,11 +20,11 @@
 <script src="seed-data.js"></script>
 <script src="db.js"></script>
 <style>
-  :root{--olive:#1f2a17;--olive2:#3b4a2a;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#eef0e8;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#dfe2d6}
+  :root{--olive:#0b4aa8;--olive2:#0b4aa8;--gold:#f5c400;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#eef0e8;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#dfe2d6}
   *{box-sizing:border-box}
   html,body{margin:0}
   body{font-family:Sarabun,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
-  header{background:var(--olive);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+  header{background:var(--olive);color:#fff;border-bottom:4px solid var(--gold);padding:8px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
   header .t{font-weight:800;font-size:18px}
   header .sub{font-size:13px;opacity:.75}
   header .grow{flex:1}
@@ -62,6 +70,38 @@
   .sk-A{background:#1d4ed8}.sk-B{background:#7c3aed}.sk-C{background:#78716c}
   .mic{font-size:12px;margin-left:2px}
   .person .pos{display:block;font-size:11px;color:var(--mute);line-height:1.2}
+  .zones{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:10px}
+  .zc{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;font:inherit;cursor:pointer;color:var(--ink)}
+  .zc.act{border-color:var(--olive);box-shadow:0 0 0 3px rgba(11,74,168,.15)}
+  .zc b{font-size:17px}
+  .zc .n{display:flex;justify-content:space-between;font-size:13px;margin:6px 0;font-variant-numeric:tabular-nums}
+  .zc .n i{font-style:normal;font-weight:800}
+  .g{color:var(--green)} .r{color:var(--red)}
+  .mbar{height:7px;background:var(--red-bg);border-radius:4px;overflow:hidden}
+  .mbar i{display:block;height:100%;background:var(--green)}
+  .feed{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center;overflow-x:auto;white-space:nowrap;font-size:13px}
+  .feed>b{flex:none;color:var(--olive)}
+  .fi{display:inline-flex;align-items:center;gap:6px;background:var(--green-bg);border-radius:20px;padding:3px 10px 3px 3px}
+  .fi.out{background:var(--red-bg)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff}
+  .vbtn{border:0;background:none;padding:6px 14px;font:inherit;cursor:pointer}
+  .vbtn.act{background:var(--olive);color:#fff}
+  .av{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;background:#d9dccf;color:var(--olive);font-weight:800}
+  .av img{width:100%;height:100%;object-fit:cover;object-position:top}
+  .stable{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .stable table{width:100%;border-collapse:collapse;font-size:14px}
+  .stable th{background:#f3f5f9;text-align:center;padding:9px 8px;font-size:13px;color:var(--mute);position:sticky;top:0}
+  .stable td{padding:8px;border-top:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums;vertical-align:middle}
+  .stable td:first-child,.stable th:first-child{text-align:left;padding-left:14px}
+  .stable td.miss{text-align:left;font-size:12px;color:#7f1d1d;line-height:1.5}
+  .stable tr.full td:first-child b{color:var(--green)}
+  .stable tr.zh td{background:#eef3fb;font-weight:800;color:var(--olive)}
+  .stable tr.tot td{background:#f6f7f2;font-weight:800}
+  .stable tr[data-pt]{cursor:pointer}
+  .stable tr[data-pt]:hover td{background:#fafbff}
+  .pctc{display:flex;align-items:center;gap:6px}
+  .pctc .mbar{flex:1;min-width:60px}
+  @media (max-width:900px){.zones{grid-template-columns:repeat(3,1fr)}}
   /* แชท */
   .chat{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:460px;position:sticky;top:70px}
   .chat h3{margin:0;padding:12px 14px;border-bottom:1px solid var(--line);font-size:16px;display:flex;justify-content:space-between}
@@ -114,12 +154,13 @@
 </head>
 <body>
 <div id="pin" hidden>
-  <form id="pinForm"><b style="font-size:18px">กอร.สั่งการ</b><div class="hint">ใส่รหัสเข้าใช้งาน</div><input id="pinInput" type="password" inputmode="numeric" autocomplete="off"><button class="pbtn" style="width:100%">เข้าสู่ระบบ</button></form>
+  <form id="pinForm"><img src="img/logo.png" alt="" style="width:90px;height:90px"><br><b style="font-size:18px">กอร.สั่งการ</b><div class="hint">ใส่รหัสเข้าใช้งาน</div><input id="pinInput" type="password" inputmode="numeric" autocomplete="off"><button class="pbtn" style="width:100%">เข้าสู่ระบบ</button></form>
 </div>
 
 <header>
+  <img src="img/logo.png" alt="ศอญ." style="width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff">
   <div>
-    <div class="t">กอร.สั่งการ — ภาพรวมกำลังพลประจำจุด</div>
+    <div class="t">กอร.สั่งการ — ภาพรวมจิตอาสาบรรยายประจำพื้นที่</div>
     <div class="sub" id="mission"></div>
   </div>
   <span class="badge-mode" id="mode" hidden>โหมดทดลอง</span>
@@ -134,7 +175,10 @@
 
 <div class="wrap">
   <section>
+    <div id="zones" class="zones"></div>
+    <div id="feed" class="feed"></div>
     <div class="toolbar">
+      <span class="seg"><button class="vbtn act" data-v="table">📊 ตารางสรุป</button><button class="vbtn" data-v="cards">🗂 การ์ดรายพื้นที่</button></span>
       <button class="chipbtn act" data-f="all">ทั้งหมด</button>
       <button class="chipbtn" data-f="off">เฉพาะยังไม่เข้า 🔴</button>
       <button class="chipbtn" data-f="on">เฉพาะเข้าแล้ว 🟢</button>
@@ -142,7 +186,8 @@
       <input id="search" placeholder="ค้นหาชื่อ / ตำแหน่ง / จุด">
       <span class="legend"><span><i style="background:var(--green)"></i>เข้าปฏิบัติงานแล้ว</span><span><i style="background:var(--red)"></i>ยังไม่เข้าปฏิบัติงาน</span></span>
     </div>
-    <div id="grid"></div>
+    <div id="table"></div>
+    <div id="grid" hidden></div>
   </section>
 
   <aside class="chat">
@@ -183,7 +228,8 @@
 </dialog>
 
 <script>
-const { esc, tm, dt, ls, badges } = U;
+const { esc, tm, dt, ls, badges, avatar } = U;
+let view = ls.get("cmd_view") || "table";
 let block = "";
 const $ = (s) => document.querySelector(s);
 const cfg = window.APP_CONFIG || {};
@@ -216,17 +262,74 @@ DB.subscribe(refresh);
 
 const pointName = (id) => (D.points.find((p) => p.id === id) || {}).name || "ไม่ระบุจุด";
 
-function render() { renderKpi(); renderGrid(); renderChat(); if ($("#mgr").open) renderMgr(); if (openAck) showAck(openAck); }
+function render() { renderKpi(); renderZones(); renderFeed(); renderBoard(); renderChat(); if ($("#mgr").open) renderMgr(); if (openAck) showAck(openAck); }
 
 function renderKpi() {
   const tot = D.personnel.length, on = D.personnel.filter((p) => p.on_duty).length, pct = tot ? Math.round((on / tot) * 100) : 0;
   const ptsFull = D.points.filter((pt) => { const ps = D.personnel.filter((p) => p.point_id === pt.id); return ps.length && ps.every((p) => p.on_duty); }).length;
   $("#kpis").innerHTML = `
-    <div class="kpi"><span>กำลังพลทั้งหมด</span><b>${tot}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
-    <div class="kpi g"><span>🟢 เข้าปฏิบัติงานแล้ว</span><b>${on} <small style="font-size:16px">(${pct}%)</small></b></div>
-    <div class="kpi r"><span>🔴 ยังไม่เข้าปฏิบัติงาน</span><b>${tot - on}</b></div>
-    <div class="kpi"><span>จุดที่กำลังพลครบ</span><b>${ptsFull}/${D.points.length}</b></div>`;
+    <div class="kpi"><span>จิตอาสาบรรยายทั้งหมด</span><b>${tot}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="kpi g"><span>🟢 ปฏิบัติแล้ว</span><b>${on} <small style="font-size:16px">(${pct}%)</small></b></div>
+    <div class="kpi r"><span>🔴 ยังไม่ปฏิบัติ</span><b>${tot - on}</b></div>
+    <div class="kpi"><span>พื้นที่ที่คนครบ</span><b>${ptsFull}/${D.points.length}</b></div>`;
 }
+
+const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const mbar = (a, b) => `<div class="mbar"><i style="width:${pc(a, b)}%"></i></div>`;
+function allGroups() {
+  const g = D.points.map((pt) => ({ pt, ppl: D.personnel.filter((p) => p.point_id === pt.id) }));
+  const none = D.personnel.filter((p) => !D.points.some((pt) => pt.id === p.point_id));
+  if (none.length) g.push({ pt: { id: "_", name: "ไม่ระบุจุด" }, ppl: none });
+  return g;
+}
+function renderZones() {
+  const groups = allGroups(), zones = [...new Set(groups.map((g) => zoneOf(g.pt)))];
+  const card = (z, ppl, label) => { const o = ppl.filter((p) => p.on_duty).length;
+    return `<button class="zc ${block === z ? "act" : ""}" data-zone="${esc(z)}"><b>${label}</b>
+      <div class="n"><span>ยอด <i>${ppl.length}</i></span><span class="g">แล้ว <i>${o}</i></span><span class="r">ยัง <i>${ppl.length - o}</i></span></div>${mbar(o, ppl.length)}</button>`; };
+  $("#zones").innerHTML = card("", D.personnel, "ทุกโซน") + zones.map((z) => card(z, groups.filter((g) => zoneOf(g.pt) === z).flatMap((g) => g.ppl), "โซน " + esc(z))).join("");
+}
+$("#zones").addEventListener("click", (e) => { const b = e.target.closest("[data-zone]"); if (!b) return; block = b.dataset.zone; renderZones(); renderBoard(); });
+function renderFeed() {
+  const recent = D.personnel.filter((p) => p.status_at).sort((a, b) => (a.status_at < b.status_at ? 1 : -1)).slice(0, 12);
+  $("#feed").innerHTML = `<b>⏱ ความเคลื่อนไหวล่าสุด</b>` + (recent.length ? recent.map((p) =>
+    `<span class="fi ${p.on_duty ? "" : "out"}">${avatar(p, 24)}${esc(p.rank)}${esc(p.name.split(" ")[0])} • ${esc(pointName(p.point_id))} • ${p.on_duty ? "เข้า" : "ออก"} ${tm(p.status_at)}</span>`).join("") : '<span style="color:var(--mute)">ยังไม่มีใครติกเข้าปฏิบัติงาน</span>');
+}
+function renderBoard() {
+  document.querySelectorAll(".vbtn").forEach((b) => b.classList.toggle("act", b.dataset.v === view));
+  $("#table").hidden = view !== "table"; $("#grid").hidden = view !== "cards";
+  if (view === "table") renderTable(); else renderGrid();
+}
+document.querySelectorAll(".vbtn").forEach((b) => b.onclick = () => { view = b.dataset.v; ls.set("cmd_view", view); renderBoard(); });
+function renderTable() {
+  const q = $("#search").value.trim().toLowerCase();
+  let groups = allGroups();
+  const blocks = [...new Set(D.points.map(zoneOf))], bsel = $("#block");
+  if (bsel.options.length - 1 !== blocks.length) bsel.innerHTML = '<option value="">ทุกโซน</option>' + blocks.map((b) => `<option value="${esc(b)}">โซน ${esc(b)}</option>`).join("");
+  bsel.value = block;
+  if (block) groups = groups.filter((g) => zoneOf(g.pt) === block);
+  if (q) groups = groups.filter((g) => g.pt.name.toLowerCase().includes(q) || g.ppl.some((p) => (p.rank + " " + p.name).toLowerCase().includes(q)));
+  if (filter === "off") groups = groups.filter((g) => g.ppl.some((p) => !p.on_duty));
+  if (filter === "on") groups = groups.filter((g) => g.ppl.some((p) => p.on_duty));
+  let rows = "", curZ = null, T = [0, 0];
+  for (const g of groups) {
+    const z = zoneOf(g.pt);
+    if (z !== curZ) {
+      curZ = z; const zp = groups.filter((x) => zoneOf(x.pt) === z).flatMap((x) => x.ppl), zo = zp.filter((p) => p.on_duty).length;
+      rows += `<tr class="zh"><td>โซน ${esc(z)}</td><td>${zp.length}</td><td class="g">${zo}</td><td class="r">${zp.length - zo}</td><td>${pc(zo, zp.length)}%</td><td></td></tr>`;
+    }
+    const o = g.ppl.filter((p) => p.on_duty).length, miss = g.ppl.filter((p) => !p.on_duty);
+    T[0] += g.ppl.length; T[1] += o;
+    rows += `<tr class="${g.ppl.length && o === g.ppl.length ? "full" : ""}" data-pt="${esc(g.pt.name)}">
+      <td><b>${esc(g.pt.name)}</b></td><td>${g.ppl.length}</td><td class="g"><b>${o}</b></td><td class="r"><b>${g.ppl.length - o}</b></td>
+      <td><div class="pctc">${mbar(o, g.ppl.length)}<span>${pc(o, g.ppl.length)}%</span></div></td>
+      <td class="miss">${miss.length ? miss.map((p) => esc(p.rank + p.name)).join(", ") : '<span class="g">✓ ครบทุกคน</span>'}</td></tr>`;
+  }
+  rows += `<tr class="tot"><td>รวม${block ? " โซน " + esc(block) : "ทั้งหมด"}</td><td>${T[0]}</td><td class="g">${T[1]}</td><td class="r">${T[0] - T[1]}</td><td>${pc(T[1], T[0])}%</td><td></td></tr>`;
+  $("#table").innerHTML = `<div class="stable"><table><thead><tr><th>พื้นที่</th><th>ยอด</th><th>ปฏิบัติแล้ว</th><th>ยังไม่ปฏิบัติ</th><th style="width:150px">ความคืบหน้า</th><th>รายชื่อที่ยังไม่ปฏิบัติ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  prevOn = new Map(D.personnel.map((p) => [p.id, p.on_duty])); firstLoad = false;
+}
+$("#table").addEventListener("click", (e) => { const r = e.target.closest("tr[data-pt]"); if (!r) return; $("#search").value = r.dataset.pt; view = "cards"; ls.set("cmd_view", view); renderBoard(); });
 
 function renderGrid() {
   const q = $("#search").value.trim().toLowerCase();
@@ -250,7 +353,7 @@ function renderGrid() {
       <div class="pbar"><i style="width:${pct}%"></i></div>
       ${show.map((p) => {
         const flash = !firstLoad && p.on_duty && prevOn.get(p.id) === false ? " flash" : "";
-        return `<div class="person ${p.on_duty ? "on" : "off"}${flash}" title="${esc(p.phone || "")}"><span class="d"></span><span class="n">${esc(p.rank)} ${esc(p.name)} ${badges(p)}${p.position ? `<span class="pos">${esc(p.position)}</span>` : ""}</span>
+        return `<div class="person ${p.on_duty ? "on" : "off"}${flash}" title="${esc(p.phone || "")}"><span class="d"></span>${avatar(p, 34)}<span class="n">${esc(p.rank)} ${esc(p.name)} ${badges(p)}${p.position ? `<span class="pos">${esc(p.position)}</span>` : ""}</span>
           <small>${p.on_duty ? "เข้า " + tm(p.status_at) : p.status_at ? "ออก " + tm(p.status_at) : "—"}</small>
           ${p.phone ? `<a href="tel:${esc(p.phone)}" title="โทร" style="text-decoration:none">📞</a>` : ""}</div>`;
       }).join("") || '<div class="empty" style="padding:8px">ยังไม่มีกำลังพลในจุดนี้</div>'}
@@ -260,11 +363,11 @@ function renderGrid() {
   prevOn = new Map(D.personnel.map((p) => [p.id, p.on_duty]));
   firstLoad = false;
 }
-document.querySelectorAll(".chipbtn").forEach((b) => b.onclick = () => {
-  filter = b.dataset.f; document.querySelectorAll(".chipbtn").forEach((x) => x.classList.toggle("act", x === b)); renderGrid();
+document.querySelectorAll(".chipbtn[data-f]").forEach((b) => b.onclick = () => {
+  filter = b.dataset.f; document.querySelectorAll(".chipbtn[data-f]").forEach((x) => x.classList.toggle("act", x === b)); renderBoard();
 });
-$("#search").addEventListener("input", renderGrid);
-$("#block").addEventListener("change", (e) => { block = e.target.value; renderGrid(); });
+$("#search").addEventListener("input", renderBoard);
+$("#block").addEventListener("change", (e) => { block = e.target.value; renderZones(); renderBoard(); });
 function zoneOf(pt) { const m = /^([A-Za-zก-ฮ]+)/.exec(pt.name || ""); return m ? m[1].toUpperCase() : "อื่นๆ"; }
 
 // ---------- ช่องสั่งการ ----------
@@ -300,7 +403,7 @@ function showAck(mid) {
     <div><h4 style="color:var(--red)">ยังไม่รับทราบ (${no.length})</h4>${no.map((p) => `<div class="li"><span class="n">${esc(p.rank)} ${esc(p.name)}<br><small>${esc(pointName(p.point_id))}</small></span></div>`).join("") || '<div class="hint">ครบทุกคน</div>'}</div>`;
 }
 
-const QUICK = ["ทุกจุดรายงานยอดกำลังพล", "เตรียมพร้อม เรือขบวนกำลังผ่าน", "เปลี่ยนกะตามเวลาที่กำหนด", "ทุกจุดกดรับทราบ"];
+const QUICK = ["ทุกพื้นที่ติกเข้าปฏิบัติงานในแอป", "ริ้วขบวนกำลังเคลื่อน เตรียมบรรยาย", "ตรวจเครื่องขยายเสียงให้พร้อม", "ทบทวนคำที่มักจะพูดผิดในแท็บความรู้", "ทุกคนกดรับทราบ"];
 $("#quick").innerHTML = QUICK.map((t) => `<button type="button">${esc(t)}</button>`).join("");
 $("#quick").onclick = (e) => { if (e.target.tagName === "BUTTON") { $("#body").value = e.target.textContent; $("#body").focus(); } };
 
