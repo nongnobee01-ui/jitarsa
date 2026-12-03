@@ -1,0 +1,80 @@
+// Edge Function: send-push — ส่งแจ้งเตือน Web Push ถึงมือถือจิตอาสา
+// actions: key (ขอ public key) | subscribe | unsubscribe | send (ส่งคำสั่งตาม message_id)
+// คีย์ VAPID สร้างอัตโนมัติครั้งแรกและเก็บในตาราง duty_push_config (anon อ่านไม่ได้)
+import webpush from "npm:web-push@3.6.7";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (o: unknown, status = 200) =>
+  new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+async function getKeys() {
+  const { data } = await sb.from("duty_push_config").select("*").eq("id", 1).maybeSingle();
+  if (data) return data;
+  const k = webpush.generateVAPIDKeys();
+  const row = { id: 1, public_key: k.publicKey, private_key: k.privateKey };
+  const { error } = await sb.from("duty_push_config").insert(row);
+  if (error) { const again = await sb.from("duty_push_config").select("*").eq("id", 1).single(); return again.data; }
+  return row;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const body = await req.json().catch(() => ({}));
+    const keys = await getKeys();
+
+    if (body.action === "key") return json({ publicKey: keys.public_key });
+
+    if (body.action === "subscribe") {
+      const s = body.subscription;
+      if (!s || !s.endpoint || !String(s.endpoint).startsWith("https://")) return json({ error: "bad subscription" }, 400);
+      const { error } = await sb.from("duty_push_subs").upsert({
+        endpoint: s.endpoint, subscription: s, personnel_id: body.personnel_id || null, updated_at: new Date().toISOString(),
+      });
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true });
+    }
+
+    if (body.action === "unsubscribe") {
+      if (body.endpoint) await sb.from("duty_push_subs").delete().eq("endpoint", body.endpoint);
+      return json({ ok: true });
+    }
+
+    if (body.action === "send") {
+      const { data: m } = await sb.from("duty_messages").select("*").eq("id", body.message_id).maybeSingle();
+      if (!m) return json({ error: "message not found" }, 404);
+      if (m.pushed_at) return json({ ok: true, skipped: "already sent" });
+      await sb.from("duty_messages").update({ pushed_at: new Date().toISOString() }).eq("id", m.id);
+
+      webpush.setVapidDetails("https://nongnobee01-ui.github.io/jitarsa/", keys.public_key, keys.private_key);
+      const { data: subs } = await sb.from("duty_push_subs").select("endpoint, subscription");
+      const payload = JSON.stringify({
+        title: (m.urgent ? "🚨 คำสั่งด่วน" : "📢 คำสั่งใหม่") + " จาก " + m.sender,
+        body: m.body, urgent: !!m.urgent, tag: "cmd-" + m.id,
+      });
+      let sent = 0;
+      const gone: string[] = [];
+      await Promise.all((subs || []).map(async (s) => {
+        try {
+          await webpush.sendNotification(s.subscription, payload, { TTL: 3600, urgency: m.urgent ? "high" : "normal" });
+          sent++;
+        } catch (e) {
+          const code = (e as { statusCode?: number }).statusCode;
+          if (code === 404 || code === 410) gone.push(s.endpoint);
+        }
+      }));
+      if (gone.length) await sb.from("duty_push_subs").delete().in("endpoint", gone);
+      return json({ ok: true, sent, total: (subs || []).length, removed: gone.length });
+    }
+
+    return json({ error: "unknown action" }, 400);
+  } catch (e) {
+    return json({ error: String(e) }, 500);
+  }
+});

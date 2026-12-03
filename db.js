@@ -99,8 +99,9 @@
 
     async sendMessage({ sender, body, urgent }) {
       const m = { sender, body, urgent: !!urgent };
-      if (!LIVE) { const s = dload(); s.messages.push({ id: uid(), ...m, created_at: now() }); return dsave(); }
-      await q(sb.from(T.messages).insert(m));
+      if (!LIVE) { const s = dload(); const row = { id: uid(), ...m, created_at: now() }; s.messages.push(row); dsave(); return row; }
+      const rows = await q(sb.from(T.messages).insert(m).select());
+      return rows[0];
     },
 
     async deleteMessage(id) {
@@ -138,6 +139,18 @@
     async deletePersonnel(id) {
       if (!LIVE) { const s = dload(); s.personnel = s.personnel.filter((p) => p.id !== id); s.acks = s.acks.filter((a) => a.personnel_id !== id); return dsave(); }
       await q(sb.from(T.personnel).delete().eq("id", id));
+    },
+
+    // เรียก Edge Function send-push (เฉพาะโหมดจริง)
+    async fn(action, payload = {}) {
+      if (!LIVE) return { demo: true };
+      const r = await fetch(cfg.SUPABASE_URL + "/functions/v1/send-push", {
+        method: "POST", headers: { "Content-Type": "application/json", apikey: cfg.SUPABASE_ANON_KEY },
+        body: JSON.stringify({ action, ...payload }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+      return j;
     },
 
     resetDemo() { if (!LIVE) { mem = seed(); dsave(); } },

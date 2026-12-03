@@ -228,6 +228,7 @@
       <div class="quick" id="quick"></div>
       <textarea id="body" placeholder="พิมพ์ข้อความสั่งการ… (Ctrl+Enter เพื่อส่ง)"></textarea>
       <div class="r"><label><input type="checkbox" id="urgent">ด่วน</label><button class="send" id="sendBtn">ส่งคำสั่ง ➤</button></div>
+      <div id="pushInfo" style="font-size:12px;color:var(--mute);min-height:16px"></div>
     </form>
   </aside>
 </div>
@@ -482,7 +483,15 @@ $("#comp").onsubmit = async (e) => {
   if (!body) return;
   ls.set("cmd_sender", sender);
   $("#sendBtn").disabled = true;
-  try { await DB.sendMessage({ sender, body, urgent: $("#urgent").checked }); $("#body").value = ""; $("#urgent").checked = false; }
+  try {
+    const row = await DB.sendMessage({ sender, body, urgent: $("#urgent").checked }); $("#body").value = ""; $("#urgent").checked = false;
+    if (DB.live && row && row.id) {
+      $("#pushInfo").textContent = "กำลังส่งแจ้งเตือนเข้ามือถือ…";
+      DB.fn("send", { message_id: row.id })
+        .then((r) => { $("#pushInfo").textContent = r.skipped ? "" : `🔔 ส่งแจ้งเตือนเข้ามือถือ ${r.sent}/${r.total} เครื่อง`; })
+        .catch((e) => { $("#pushInfo").textContent = "⚠ ส่งแจ้งเตือนมือถือไม่สำเร็จ: " + e.message; });
+    }
+  }
   catch (er) { alert("ส่งไม่สำเร็จ: " + er.message); }
   $("#sendBtn").disabled = false;
   await refresh(); $("#chatList").scrollTop = $("#chatList").scrollHeight;

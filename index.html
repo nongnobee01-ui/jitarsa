@@ -316,10 +316,28 @@ $("#notifBox").addEventListener("click", async (e) => {
   if (e.target.id === "nfOn") {
     unlockAudio();
     const r = await Notification.requestPermission();
-    if (r === "granted") { toast("เปิดการแจ้งเตือนแล้ว 🔔"); showNotif({ id: "test", sender: "ระบบ", body: "ทดสอบ: การแจ้งเตือนทำงานแล้ว", urgent: false }); }
+    if (r === "granted") { toast("เปิดการแจ้งเตือนแล้ว 🔔"); pushDone = false; ensurePush(); showNotif({ id: "test", sender: "ระบบ", body: "ทดสอบ: การแจ้งเตือนทำงานแล้ว", urgent: false }); }
     renderNotifBox();
   }
 });
+// Web Push: ลงทะเบียนเครื่องนี้ให้รับแจ้งเตือนแม้ปิดแอป
+function b64ToU8(b64) { const p = "=".repeat((4 - (b64.length % 4)) % 4); const s = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, (c) => c.charCodeAt(0)); }
+let pushDone = false;
+async function ensurePush() {
+  if (pushDone || !DB.live || !("PushManager" in window) || !("serviceWorker" in navigator)) return;
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    const reg = swReg || (await navigator.serviceWorker.ready);
+    let subn = await reg.pushManager.getSubscription();
+    if (!subn) {
+      const { publicKey } = await DB.fn("key");
+      subn = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(publicKey) });
+    }
+    await DB.fn("subscribe", { subscription: subn.toJSON(), personnel_id: me || null });
+    pushDone = true;
+  } catch (e) { console.warn("push subscribe failed", e); }
+}
+
 function setBadge() {
   const p = meP(); if (!p) return;
   const acked = new Set(D.acks.filter((a) => a.personnel_id === p.id).map((a) => a.message_id));
@@ -353,7 +371,7 @@ function render() {
   const u = p || NOBODY;
   $("#who").textContent = p ? `${p.rank} ${p.name} • ${pointName(p.point_id)}` : "ยังไม่ได้เลือกชื่อ";
   if (showPick) renderPick(); else if (p) renderDuty(p);
-  renderAll(u); renderMsg(u); renderPin(u); renderNotifBox();
+  renderAll(u); renderMsg(u); renderPin(u); renderNotifBox(); ensurePush();
 }
 
 function renderPick() {
@@ -381,7 +399,7 @@ $("#pickList").addEventListener("click", (e) => {
   const it = e.target.closest(".pick-item"); if (!it) return;
   const p = D.personnel.find((x) => x.id === it.dataset.id);
   if (!confirm(`ยืนยันว่าท่านคือ ${p.rank} ${p.name} ?\nพื้นที่ ${pointName(p.point_id)}`)) return;
-  me = p.id; ls.set("duty_me", me); tab = "duty"; render();
+  me = p.id; ls.set("duty_me", me); tab = "duty"; pushDone = false; render();
 });
 
 function renderDuty(p) {
