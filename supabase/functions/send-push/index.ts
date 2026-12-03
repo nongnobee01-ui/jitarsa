@@ -4,6 +4,8 @@
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Apple เข้มงวดเรื่อง subject ของ VAPID: ใช้ mailto:
+const SUBJECT = "mailto:nongnobee01-ui@users.noreply.github.com";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -44,12 +46,13 @@ Deno.serve(async (req) => {
     if (body.action === "test") {
       const { data: s } = await sb.from("duty_push_subs").select("subscription").eq("endpoint", body.endpoint || "").maybeSingle();
       if (!s) return json({ error: "เครื่องนี้ยังไม่ได้ลงทะเบียนในระบบ" }, 404);
-      webpush.setVapidDetails("https://nongnobee01-ui.github.io/jitarsa/", keys.public_key, keys.private_key);
+      webpush.setVapidDetails(SUBJECT, keys.public_key, keys.private_key);
       try {
         await webpush.sendNotification(s.subscription, JSON.stringify({ title: "🔔 ทดสอบแจ้งเตือน", body: "ถ้าเห็นข้อความนี้ แปลว่ามือถือรับคำสั่งจาก กอร. ได้แล้ว", tag: "test" }), { TTL: 600, urgency: "high" });
         return json({ ok: true });
       } catch (e) {
-        return json({ error: "ส่งไม่สำเร็จ " + ((e as { statusCode?: number }).statusCode || "") + " " + String((e as Error).message || e) }, 500);
+        const err = e as { statusCode?: number; body?: string; message?: string };
+        return json({ error: "ส่งไม่สำเร็จ " + (err.statusCode || "") + " " + String(err.body || err.message || e).slice(0, 200) }, 500);
       }
     }
 
@@ -64,7 +67,7 @@ Deno.serve(async (req) => {
       if (m.pushed_at) return json({ ok: true, skipped: "already sent" });
       await sb.from("duty_messages").update({ pushed_at: new Date().toISOString() }).eq("id", m.id);
 
-      webpush.setVapidDetails("https://nongnobee01-ui.github.io/jitarsa/", keys.public_key, keys.private_key);
+      webpush.setVapidDetails(SUBJECT, keys.public_key, keys.private_key);
       const { data: subs } = await sb.from("duty_push_subs").select("endpoint, subscription");
       const payload = JSON.stringify({
         title: (m.urgent ? "🚨 คำสั่งด่วน" : "📢 คำสั่งใหม่") + " จาก " + m.sender,
@@ -72,17 +75,20 @@ Deno.serve(async (req) => {
       });
       let sent = 0;
       const gone: string[] = [];
+      const errors: string[] = [];
       await Promise.all((subs || []).map(async (s) => {
         try {
           await webpush.sendNotification(s.subscription, payload, { TTL: 3600, urgency: m.urgent ? "high" : "normal" });
           sent++;
         } catch (e) {
-          const code = (e as { statusCode?: number }).statusCode;
+          const err = e as { statusCode?: number; body?: string; message?: string };
+          const code = err.statusCode;
           if (code === 404 || code === 410) gone.push(s.endpoint);
+          errors.push(`${new URL(s.endpoint).host} ${code || ""} ${(err.body || err.message || "").toString().slice(0, 160)}`);
         }
       }));
       if (gone.length) await sb.from("duty_push_subs").delete().in("endpoint", gone);
-      return json({ ok: true, sent, total: (subs || []).length, removed: gone.length });
+      return json({ ok: true, sent, total: (subs || []).length, removed: gone.length, errors });
     }
 
     return json({ error: "unknown action" }, 400);

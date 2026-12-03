@@ -488,7 +488,7 @@ $("#comp").onsubmit = async (e) => {
     if (DB.live && row && row.id) {
       $("#pushInfo").textContent = "กำลังส่งแจ้งเตือนเข้ามือถือ…";
       DB.fn("send", { message_id: row.id })
-        .then((r) => { $("#pushInfo").textContent = r.skipped ? "" : `🔔 ส่งแจ้งเตือนเข้ามือถือ ${r.sent}/${r.total} เครื่อง`; })
+        .then((r) => { $("#pushInfo").textContent = r.skipped ? "" : `🔔 ส่งแจ้งเตือนเข้ามือถือ ${r.sent}/${r.total} เครื่อง` + (r.errors && r.errors.length ? " • ผิดพลาด: " + r.errors.slice(0, 2).join(" | ") : ""); })
         .catch((e) => { $("#pushInfo").textContent = "⚠ ส่งแจ้งเตือนมือถือไม่สำเร็จ: " + e.message; });
     }
   }
