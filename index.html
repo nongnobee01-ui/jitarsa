@@ -27,6 +27,7 @@
 <script src="config.js"></script>
 <script src="seed-data.js"></script>
 <script src="db.js"></script>
+<script src="knowledge.js"></script>
 <style>
   :root{--olive:#0b4aa8;--olive2:#0b4aa8;--gold:#f5c400;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#f3f4ef;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#e3e5dc}
   *{box-sizing:border-box}
@@ -127,6 +128,46 @@
   .tick.on{border-color:var(--green);background:var(--green-bg)}
   .tick.on .box{background:var(--green);border-color:var(--green)}
   .tick:disabled{opacity:.6}
+  .total .tt{font-weight:800;margin-bottom:8px}
+  .total .sum{margin-bottom:8px}
+  .pbar{height:8px;background:var(--red-bg);border-radius:4px;overflow:hidden}
+  .pbar i{display:block;height:100%;background:var(--green);transition:width .4s}
+  .pc{font-size:13px;color:var(--mute);margin-top:4px;text-align:right}
+  h3.sec{font-size:16px;margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:baseline}
+  h3.sec small{font-weight:400;color:var(--mute);font-size:12px}
+  .zgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .zcard{background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px;text-align:left;font:inherit;cursor:pointer;color:var(--ink)}
+  .zcard.act{border-color:var(--olive);box-shadow:0 0 0 2px rgba(11,74,168,.15)}
+  .zcard>b{font-size:17px}
+  .zn{display:flex;justify-content:space-between;font-size:13px;margin:6px 0}
+  .g{color:var(--green)} .r{color:var(--red)}
+  .ztable{padding:4px 10px}
+  .zrow{display:grid;grid-template-columns:1.3fr .7fr 1fr 1fr;align-items:center;padding:10px 2px;border-top:1px solid var(--line);font-size:15px;position:relative;cursor:pointer;font-variant-numeric:tabular-nums}
+  .zrow span:not(:first-child){text-align:center;font-weight:700}
+  .zrow.hd{border-top:0;font-size:12px;color:var(--mute);cursor:default}
+  .zrow.hd span{font-weight:600!important}
+  .zrow.ft{background:#f6f7f2;font-weight:800;cursor:default;margin:0 -10px;padding-left:12px;padding-right:12px}
+  .zrow.full b{color:var(--green)}
+  .zrow.mine{background:#eef4ff;margin:0 -10px;padding-left:12px;padding-right:12px}
+  .zrow .mini{position:absolute;left:0;bottom:0;height:3px;width:var(--w);background:var(--green);border-radius:2px}
+  .you{background:var(--olive);color:#fff;border-radius:6px;padding:0 5px;font-size:11px}
+  .zppl{padding:0 0 6px 6px;border-top:1px dashed var(--line)}
+  /* ความรู้ */
+  #know{margin-top:26px;padding-top:6px;border-top:3px solid var(--gold)}
+  .know-h{font-size:19px!important}
+  .knowbtn{display:block;width:100%;margin-top:14px;border:2px solid var(--gold);background:#fffbe6;border-radius:14px;padding:14px;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}
+  .kintro small{color:var(--mute)}
+  .kcard{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+  .kcard summary{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;list-style:none}
+  .kcard summary::-webkit-details-marker{display:none}
+  .kno{flex:none;width:28px;height:28px;border-radius:50%;background:var(--olive);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+  .kw{display:flex;flex-direction:column;min-width:0}
+  .kw s{color:var(--red);font-size:14px}
+  .kw b{color:var(--green);font-size:16px}
+  .kbody{padding:4px 14px 12px 50px;font-size:15px;line-height:1.55}
+  .klbl{font-size:12px;font-weight:800;color:var(--mute);margin-top:8px}
+  .klbl.bad{color:var(--red)} .klbl.good{color:var(--green)}
+  .kn{color:#3d4235}
   .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none}
   .toast.show{opacity:.92}
 </style>
@@ -157,8 +198,16 @@
   <section class="pane" id="s-duty" hidden></section>
   <section class="pane" id="s-all" hidden>
     <div id="allSum"></div>
-    <div class="searchbox"><span>🔍</span><input id="allInput" type="search" placeholder="ค้นหาชื่อในภาพรวม" autocomplete="off"></div>
+    <div class="searchbox" style="margin-bottom:12px;position:static"><span>🔍</span><input id="allInput" type="search" placeholder="ค้นหาชื่อในภาพรวม" autocomplete="off"></div>
+    <div id="zoneSum"></div>
     <div id="allList" style="margin-top:10px"></div>
+
+    <section id="know">
+      <h3 class="sec know-h">📖 ความรู้เพิ่มเติม</h3>
+      <div class="card kintro"><b>คำที่มักจะพูดผิด</b><br><small>คำที่ถูกต้อง (งานพระบรมศพ 902) — แตะแต่ละข้อเพื่อดูคำอธิบาย</small></div>
+      <div class="searchbox" style="position:static"><span>🔎</span><input id="knowInput" type="search" placeholder="ค้นหาคำ เช่น พระโกศ, ฉัตร" autocomplete="off"></div>
+      <div id="knowList" style="margin-top:10px"></div>
+    </section>
   </section>
   <section class="pane" id="s-msg" hidden><div id="msgList"></div></section>
 </main>
@@ -266,6 +315,7 @@ function renderDuty(p) {
       <span class="box">${on ? "✓" : ""}</span>
       <span>${on ? "<b>เข้าปฏิบัติงานแล้ว</b><small>แตะอีกครั้งเพื่อเอาติกออก (OFF DUTY)</small>" : "<b>ติกเพื่อเข้าปฏิบัติงาน</b><small>แตะช่องนี้เมื่อถึงพื้นที่ " + esc(pointName(p.point_id)) + " แล้ว</small>"}</span>
     </button>
+    <button class="knowbtn" id="goKnow">📖 ความรู้เพิ่มเติม — คำที่มักจะพูดผิด</button>
     <div style="text-align:center;margin-top:14px"><button class="link" id="switch">ไม่ใช่ชื่อนี้? เปลี่ยนผู้ใช้</button></div>`;
   $("#toggle").onclick = async () => {
     if (on && !confirm("เอาติกออก = OFF DUTY ออกจากการปฏิบัติงาน\nยืนยัน?")) return;
@@ -274,27 +324,81 @@ function renderDuty(p) {
     catch (e) { alert("บันทึกไม่สำเร็จ: " + e.message); }
     busy = false; refresh();
   };
+  $("#goKnow").onclick = () => { tab = "all"; ls.set("duty_tab", tab); render(); setTimeout(() => $("#know").scrollIntoView({ behavior: "smooth" }), 50); };
   $("#switch").onclick = () => { me = null; ls.set("duty_me", null); $("#pickInput").value = ""; render(); };
 }
 
+const zoneOf = (pt) => { const m = /^([A-Za-z]+)/.exec((pt && pt.name) || ""); return m ? m[1].toUpperCase() : "อื่นๆ"; };
+let zoneSel = "", openPts = new Set();
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const bar = (a, b) => `<div class="pbar"><i style="width:${pct(a, b)}%"></i></div>`;
 function renderAll(p) {
   const tot = D.personnel.length, on = D.personnel.filter((x) => x.on_duty).length;
   const groups = D.points.map((pt) => ({ pt, ppl: D.personnel.filter((x) => x.point_id === pt.id) }));
   const none = D.personnel.filter((x) => !D.points.some((pt) => pt.id === x.point_id));
-  if (none.length) groups.push({ pt: { name: "ไม่ระบุจุด" }, ppl: none });
+  if (none.length) groups.push({ pt: { id: "_none", name: "ไม่ระบุจุด" }, ppl: none });
   const q = $("#allInput").value.trim().toLowerCase();
+  // ภาพรวมทั้งหมด
   $("#allSum").innerHTML = `
-    <div class="sum">
-      <div><b>${tot}</b><span>ทั้งหมด</span></div>
-      <div class="g"><b>${on}</b><span>🟢 เข้าปฏิบัติงาน</span></div>
-      <div class="r"><b>${tot - on}</b><span>🔴 ยังไม่เข้า</span></div>
+    <div class="card total">
+      <div class="tt">ภาพรวมจิตอาสาบรรยายทั้งหมด</div>
+      <div class="sum">
+        <div><b>${tot}</b><span>ยอดทั้งหมด</span></div>
+        <div class="g"><b>${on}</b><span>🟢 ปฏิบัติแล้ว</span></div>
+        <div class="r"><b>${tot - on}</b><span>🔴 ยังไม่ปฏิบัติ</span></div>
+      </div>
+      ${bar(on, tot)}<div class="pc">ปฏิบัติแล้ว ${pct(on, tot)}%</div>
     </div>`;
-  $("#allList").innerHTML = groups.map((g) => ({ ...g, show: g.ppl.filter((x) => matchQ(x, q) || (q && g.pt.name.toLowerCase().includes(q))) })).filter((g) => g.show.length).map((g) => `
-      <div class="card ptbox">
-        <h3>📍 ${esc(g.pt.name)} <span>${g.ppl.filter((x) => x.on_duty).length}/${g.ppl.length}</span></h3>
-        ${g.show.map((x) => `<div class="row ${x.id === p.id ? "me" : ""}"><span class="dot ${x.on_duty ? "on" : "off"}"></span>${avatar(x, 34)}<span class="nm">${esc(x.rank)} ${esc(x.name)}${x.id === p.id ? " (ท่าน)" : ""} ${badges(x)}</span><small>${x.on_duty ? tm(x.status_at) : ""}</small></div>`).join("")}
-      </div>`).join("") || '<div class="empty">ไม่พบชื่อ</div>';
+  // แยกตามโซน
+  const zones = [...new Set(groups.map((g) => zoneOf(g.pt)))];
+  $("#zoneSum").innerHTML = `<h3 class="sec">แยกตามโซน <small>แตะเพื่อดูเฉพาะโซน</small></h3><div class="zgrid">` + zones.map((z) => {
+    const ppl = groups.filter((g) => zoneOf(g.pt) === z).flatMap((g) => g.ppl), o = ppl.filter((x) => x.on_duty).length;
+    return `<button class="zcard ${zoneSel === z ? "act" : ""}" data-z="${esc(z)}"><b>โซน ${esc(z)}</b>
+      <div class="zn"><span>ยอด <b>${ppl.length}</b></span><span class="g">แล้ว <b>${o}</b></span><span class="r">ยัง <b>${ppl.length - o}</b></span></div>${bar(o, ppl.length)}</button>`;
+  }).join("") + `</div>`;
+  // แยกตามพื้นที่ (ตาราง)
+  const vis = groups.filter((g) => !zoneSel || zoneOf(g.pt) === zoneSel);
+  if (q) {
+    const hits = groups.flatMap((g) => g.ppl.filter((x) => matchQ(x, q)).map((x) => ({ x, g })));
+    $("#allList").innerHTML = `<h3 class="sec">ผลการค้นหา <small>${hits.length} รายชื่อ</small></h3><div class="card">` +
+      (hits.map(({ x, g }) => personRow(x, p, g.pt.name)).join("") || '<div class="empty">ไม่พบชื่อ</div>') + `</div>`;
+    return;
+  }
+  $("#allList").innerHTML = `<h3 class="sec">แยกตามพื้นที่${zoneSel ? " — โซน " + esc(zoneSel) : ""} <small>แตะแถวเพื่อดูรายชื่อ</small></h3>
+    <div class="card ztable"><div class="zrow hd"><span>พื้นที่</span><span>ยอด</span><span class="g">ปฏิบัติแล้ว</span><span class="r">ยังไม่ปฏิบัติ</span></div>` +
+    vis.map((g) => {
+      const o = g.ppl.filter((x) => x.on_duty).length, id = g.pt.id || g.pt.name, open = openPts.has(id), mine = g.ppl.some((x) => x.id === p.id);
+      return `<div class="zrow ${o === g.ppl.length && g.ppl.length ? "full" : ""} ${mine ? "mine" : ""}" data-pt="${esc(id)}">
+          <span><b>${esc(g.pt.name)}</b>${mine ? ' <small class="you">ท่าน</small>' : ""}</span><span>${g.ppl.length}</span><span class="g">${o}</span><span class="r">${g.ppl.length - o}</span>
+          <i class="mini" style="--w:${pct(o, g.ppl.length)}%"></i></div>` +
+        (open ? `<div class="zppl">${g.ppl.map((x) => personRow(x, p)).join("")}</div>` : "");
+    }).join("") +
+    (() => { const ppl = vis.flatMap((g) => g.ppl), o = ppl.filter((x) => x.on_duty).length;
+      return `<div class="zrow ft"><span>รวม${zoneSel ? " โซน " + esc(zoneSel) : ""}</span><span>${ppl.length}</span><span class="g">${o}</span><span class="r">${ppl.length - o}</span></div>`; })() +
+    `</div>`;
 }
+function personRow(x, p, ptName) {
+  return `<div class="row ${x.id === p.id ? "me" : ""}"><span class="dot ${x.on_duty ? "on" : "off"}"></span>${avatar(x, 34)}<span class="nm">${esc(x.rank)} ${esc(x.name)}${x.id === p.id ? " (ท่าน)" : ""} ${badges(x)}${ptName ? `<br><small>📍 ${esc(ptName)}</small>` : ""}</span><small>${x.on_duty ? tm(x.status_at) : "ยังไม่ปฏิบัติ"}</small></div>`;
+}
+$("#zoneSum").addEventListener("click", (e) => { const b = e.target.closest("[data-z]"); if (!b) return; zoneSel = zoneSel === b.dataset.z ? "" : b.dataset.z; renderAll(meP()); });
+$("#allList").addEventListener("click", (e) => { const r = e.target.closest("[data-pt]"); if (!r) return; const id = r.dataset.pt; openPts.has(id) ? openPts.delete(id) : openPts.add(id); renderAll(meP()); });
+
+// ---------- ความรู้เพิ่มเติม ----------
+function renderKnow() {
+  const K = window.KNOWLEDGE; if (!K) return;
+  const q = $("#knowInput").value.trim().toLowerCase();
+  const items = K.items.filter((k) => !q || (k.wrong + " " + k.right.join(" ") + " " + k.note.join(" ")).toLowerCase().includes(q));
+  $("#knowList").innerHTML = items.map((k) => `
+    <details class="kcard"${q ? " open" : ""}><summary><span class="kno">${k.no}</span>
+      <span class="kw"><s>${esc(k.wrong)}</s><b>${k.right.map((r) => esc(r.replace(/^\(คำ(?:เต็ม|ย่อ)\)\s*/, ""))).slice(-1)[0]}</b></span></summary>
+      <div class="kbody">
+        <div class="klbl bad">✗ คำที่มักจะพูดผิด</div><div>${esc(k.wrong)}</div>
+        <div class="klbl good">✓ คำที่ถูกต้อง</div>${k.right.map((r) => `<div>${esc(r)}</div>`).join("")}
+        <div class="klbl">คำอธิบาย</div>${k.note.map((n) => `<div class="kn">${esc(n)}</div>`).join("")}
+      </div></details>`).join("") || '<div class="empty">ไม่พบคำที่ค้นหา</div>';
+}
+$("#knowInput").addEventListener("input", renderKnow);
+renderKnow();
 
 function renderMsg(p) {
   const mine = new Map(D.acks.filter((a) => a.personnel_id === p.id).map((a) => [a.message_id, a]));
