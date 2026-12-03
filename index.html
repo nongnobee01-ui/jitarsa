@@ -228,6 +228,7 @@
   <button data-t="duty"><span class="ic">✅</span>เข้างาน</button>
   <button data-t="all"><span class="ic">👥</span>ภาพรวม</button>
   <button data-t="msg"><span class="ic">📢</span>คำสั่ง<span class="nb" id="nb" hidden></span></button>
+  <button data-t="know"><span class="ic">📖</span>ความรู้</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -246,6 +247,8 @@ $("#mode").hidden = DB.live;
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 1800); }
 const pointName = (id) => (D.points.find((p) => p.id === id) || {}).name || "ไม่ระบุจุด";
 const meP = () => D.personnel.find((p) => p.id === me);
+const NOBODY = { id: "__nobody__" };
+function needMe() { if (meP()) return false; toast("กรุณาค้นหาและเลือกชื่อของท่านก่อน"); tab = "duty"; ls.set("duty_tab", tab); render(); window.scrollTo(0, 0); return true; }
 
 async function refresh() {
   try { D = await DB.getAll(); $("#err").hidden = true; }
@@ -269,13 +272,16 @@ function notifyNew() {
 
 function render() {
   const p = meP();
-  $("#pick").hidden = !!p;
-  $("#tabs").hidden = !p;
-  document.querySelectorAll(".pane").forEach((s) => (s.hidden = !p || s.id !== "s-" + tab));
+  const view = tab === "know" ? "all" : tab;           // แท็บความรู้ = ส่วนล่างสุดของหน้าภาพรวม
+  const showPick = !p && view === "duty";
+  $("#pick").hidden = !showPick;
+  $("#tabs").hidden = false;
+  document.querySelectorAll(".pane").forEach((s) => (s.hidden = showPick || s.id !== "s-" + view));
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("act", b.dataset.t === tab));
-  if (!p) { $("#who").textContent = "กรุณาเลือกชื่อ"; $("#pin").hidden = true; renderPick(); return; }
-  $("#who").textContent = `${p.rank} ${p.name} • ${pointName(p.point_id)}`;
-  renderDuty(p); renderAll(p); renderMsg(p); renderPin(p);
+  const u = p || NOBODY;
+  $("#who").textContent = p ? `${p.rank} ${p.name} • ${pointName(p.point_id)}` : "ยังไม่ได้เลือกชื่อ";
+  if (showPick) renderPick(); else if (p) renderDuty(p);
+  renderAll(u); renderMsg(u); renderPin(u);
 }
 
 function renderPick() {
@@ -288,7 +294,7 @@ function renderPick() {
     : `<div class="empty">${D.personnel.length ? "ไม่พบชื่อ" : "ยังไม่มีรายชื่อ — ให้ กอร. เพิ่มรายชื่อก่อน"}</div>`;
 }
 $("#pickInput").addEventListener("input", renderPick);
-$("#allInput").addEventListener("input", () => meP() && renderAll(meP()));
+$("#allInput").addEventListener("input", () => renderAll(meP() || NOBODY));
 function matchQ(p, q) {
   if (!q) return true;
   const hay = (p.rank + " " + p.name + " " + (p.position || "") + " " + pointName(p.point_id)).toLowerCase();
@@ -336,7 +342,7 @@ function renderDuty(p) {
     catch (e) { alert("บันทึกไม่สำเร็จ: " + e.message); }
     busy = false; refresh();
   };
-  $("#goKnow").onclick = () => { tab = "all"; ls.set("duty_tab", tab); render(); setTimeout(() => $("#know").scrollIntoView({ behavior: "smooth" }), 50); };
+  $("#goKnow").onclick = () => { tab = "know"; ls.set("duty_tab", tab); render(); setTimeout(() => $("#know").scrollIntoView({ behavior: "smooth" }), 50); };
   $("#switch").onclick = () => { me = null; ls.set("duty_me", null); $("#pickInput").value = ""; render(); };
 }
 
@@ -392,8 +398,8 @@ function renderAll(p) {
 function personRow(x, p, ptName) {
   return `<div class="row ${x.id === p.id ? "me" : ""}"><span class="dot ${x.on_duty ? "on" : "off"}"></span>${avatar(x, 34)}<span class="nm">${esc(x.rank)} ${esc(x.name)}${x.id === p.id ? " (ท่าน)" : ""} ${badges(x)}${ptName ? `<br><small>📍 ${esc(ptName)}</small>` : ""}</span><small>${x.on_duty ? tm(x.status_at) : "ยังไม่ปฏิบัติ"}</small></div>`;
 }
-$("#zoneSum").addEventListener("click", (e) => { const b = e.target.closest("[data-z]"); if (!b) return; zoneSel = zoneSel === b.dataset.z ? "" : b.dataset.z; renderAll(meP()); });
-$("#allList").addEventListener("click", (e) => { const r = e.target.closest("[data-pt]"); if (!r) return; const id = r.dataset.pt; openPts.has(id) ? openPts.delete(id) : openPts.add(id); renderAll(meP()); });
+$("#zoneSum").addEventListener("click", (e) => { const b = e.target.closest("[data-z]"); if (!b) return; zoneSel = zoneSel === b.dataset.z ? "" : b.dataset.z; renderAll(meP() || NOBODY); });
+$("#allList").addEventListener("click", (e) => { const r = e.target.closest("[data-pt]"); if (!r) return; const id = r.dataset.pt; openPts.has(id) ? openPts.delete(id) : openPts.add(id); renderAll(meP() || NOBODY); });
 
 // ---------- ความรู้เพิ่มเติม ----------
 function renderKnow() {
@@ -415,7 +421,7 @@ renderKnow();
 let pinMin = ls.get("duty_pin_min") === "1";
 function renderPin(p) {
   const el = $("#pin");
-  if (!p || tab === "msg" || !D.messages.length) { el.hidden = true; $("main").style.paddingBottom = ""; return; }
+  if (tab === "msg" || !D.messages.length) { el.hidden = true; $("main").style.paddingBottom = ""; return; }
   const acked = new Set(D.acks.filter((a) => a.personnel_id === p.id).map((a) => a.message_id));
   const unread = D.messages.filter((m) => !acked.has(m.id));
   const m = unread[unread.length - 1] || D.messages[D.messages.length - 1];
@@ -430,9 +436,9 @@ function renderPin(p) {
   requestAnimationFrame(() => { $("main").style.paddingBottom = (el.offsetHeight + 100) + "px"; });
 }
 $("#pin").addEventListener("click", async (e) => {
-  if (e.target.closest("[data-pinack]")) { const b = e.target.closest("[data-pinack]"); b.disabled = true; try { await DB.ack(b.dataset.pinack, me); } catch (er) { alert("ส่งไม่สำเร็จ: " + er.message); } refresh(); return; }
+  if (e.target.closest("[data-pinack]")) { if (needMe()) return; const b = e.target.closest("[data-pinack]"); b.disabled = true; try { await DB.ack(b.dataset.pinack, me); } catch (er) { alert("ส่งไม่สำเร็จ: " + er.message); } refresh(); return; }
   if (e.target.closest("#pinAll")) { tab = "msg"; ls.set("duty_tab", tab); render(); window.scrollTo(0, document.body.scrollHeight); return; }
-  if (e.target.closest("#pinHead")) { pinMin = !pinMin; ls.set("duty_pin_min", pinMin ? "1" : "0"); renderPin(meP()); }
+  if (e.target.closest("#pinHead")) { pinMin = !pinMin; ls.set("duty_pin_min", pinMin ? "1" : "0"); renderPin(meP() || NOBODY); }
 });
 
 function renderMsg(p) {
@@ -451,6 +457,7 @@ function renderMsg(p) {
 }
 $("#msgList").addEventListener("click", async (e) => {
   const b = e.target.closest(".ackbtn"); if (!b) return;
+  if (needMe()) return;
   b.disabled = true;
   try { await DB.ack(b.dataset.id, me); } catch (er) { alert("ส่งไม่สำเร็จ: " + er.message); }
   refresh();
@@ -458,6 +465,7 @@ $("#msgList").addEventListener("click", async (e) => {
 
 document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => {
   tab = b.dataset.t; ls.set("duty_tab", tab); render();
+  if (tab === "know") { setTimeout(() => $("#know").scrollIntoView({ behavior: "smooth" }), 30); return; }
   window.scrollTo(0, tab === "msg" ? document.body.scrollHeight : 0);
 });
 
