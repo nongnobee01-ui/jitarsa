@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b4aa8">
-<title>กอร.สั่งการ — จิตอาสาบรรยาย ศอญ.</title>
+<title>กอร.สั่งการ — กำลังพลจิตอาสา ศอญ.</title>
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nongnobee01-ui.github.io/jitarsa/command.html">
-<meta property="og:title" content="กอร.สั่งการ — จิตอาสาบรรยาย">
+<meta property="og:title" content="กอร.สั่งการ — กำลังพลจิตอาสา">
 <meta property="og:description" content="ภาพรวมจิตอาสาประจำพื้นที่รับเสด็จฯ 16 ธ.ค. 69 และช่องสั่งการ">
 <meta property="og:image" content="https://nongnobee01-ui.github.io/jitarsa/img/og-image.jpg">
 <meta name="robots" content="noindex">
@@ -184,7 +184,7 @@
 <header>
   <img src="img/logo.png" alt="ศอญ." style="width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff">
   <div>
-    <div class="t">กอร.สั่งการ — ภาพรวมจิตอาสาบรรยายประจำพื้นที่</div>
+    <div class="t">กอร.สั่งการ — ภาพรวมกำลังพลจิตอาสาประจำพื้นที่</div>
     <div class="sub" id="mission"></div>
   </div>
   <span class="badge-mode" id="mode" hidden>โหมดทดลอง</span>
@@ -299,7 +299,7 @@ function renderKpi() {
   const tot = D.personnel.length, on = D.personnel.filter((p) => p.on_duty).length, pct = tot ? Math.round((on / tot) * 100) : 0;
   const ptsFull = D.points.filter((pt) => { const ps = D.personnel.filter((p) => p.point_id === pt.id); return ps.length && ps.every((p) => p.on_duty); }).length;
   $("#kpis").innerHTML = `
-    <div class="kpi"><span>จิตอาสาบรรยายทั้งหมด</span><b>${tot}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="kpi"><span>กำลังพลจิตอาสาทั้งหมด</span><b>${tot}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
     <div class="kpi g"><span>🟢 ปฏิบัติแล้ว</span><b>${on} <small style="font-size:16px">(${pct}%)</small></b></div>
     <div class="kpi r"><span>🔴 ยังไม่ปฏิบัติ</span><b>${tot - on}</b></div>
     <div class="kpi"><span>พื้นที่ที่คนครบ</span><b>${ptsFull}/${D.points.length}</b></div>`;

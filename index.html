@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b4aa8">
-<title>รายงานเข้าปฏิบัติงาน — จิตอาสาบรรยาย ศอญ.</title>
-<meta name="description" content="จิตอาสาบรรยาย พื้นที่รับเสด็จฯ 16 ธ.ค. 69 — ค้นหาชื่อตัวเอง แล้วติกเข้าปฏิบัติงาน">
+<title>รายงานเข้าปฏิบัติงาน — กำลังพลจิตอาสา ศอญ.</title>
+<meta name="description" content="กำลังพลจิตอาสา พื้นที่รับเสด็จฯ — ค้นหาชื่อตัวเอง แล้วติกเข้าปฏิบัติงาน">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -15,8 +15,8 @@
 <!-- รูปพรีวิวตอนแชร์ลิงก์ (LINE / Facebook) — ต้องเป็น URL เต็ม: แก้ให้ตรงชื่อ repo จริง -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nongnobee01-ui.github.io/jitarsa/">
-<meta property="og:title" content="รายงานเข้าปฏิบัติงาน — จิตอาสาบรรยาย">
-<meta property="og:description" content="พื้นที่รับเสด็จฯ 16 ธ.ค. 69 • ค้นหาชื่อตัวเอง แล้วติกเข้าปฏิบัติงาน">
+<meta property="og:title" content="รายงานเข้าปฏิบัติงาน — กำลังพลจิตอาสา">
+<meta property="og:description" content="พื้นที่รับเสด็จฯ • ค้นหาชื่อตัวเอง แล้วติกเข้าปฏิบัติงาน">
 <meta property="og:image" content="https://nongnobee01-ui.github.io/jitarsa/img/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -379,7 +379,7 @@ function setBadge() {
   const p = meP(); if (!p) return;
   const acked = new Set(D.acks.filter((a) => a.personnel_id === p.id).map((a) => a.message_id));
   const n = D.messages.filter((m) => !acked.has(m.id)).length;
-  document.title = (n ? `(${n}) ` : "") + "รายงานเข้าปฏิบัติงาน — จิตอาสาบรรยาย ศอญ.";
+  document.title = (n ? `(${n}) ` : "") + "รายงานเข้าปฏิบัติงาน — กำลังพลจิตอาสา ศอญ.";
   try { n ? navigator.setAppBadge && navigator.setAppBadge(n) : navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {}
 }
 
@@ -486,7 +486,7 @@ function renderAll(p) {
   // ภาพรวมทั้งหมด
   $("#allSum").innerHTML = `
     <div class="card total">
-      <div class="tt">ภาพรวมจิตอาสาบรรยายทั้งหมด</div>
+      <div class="tt">ภาพรวมกำลังพลจิตอาสาทั้งหมด</div>
       <div class="sum">
         <div><b>${tot}</b><span>ยอดทั้งหมด</span></div>
         <div class="g"><b>${on}</b><span>🟢 ปฏิบัติแล้ว</span></div>
