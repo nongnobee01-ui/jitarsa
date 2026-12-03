@@ -227,7 +227,8 @@
       <div id="knowList" style="margin-top:10px"></div>
     </section>
   </section>
-  <section class="pane" id="s-msg" hidden><div id="msgList"></div></section>
+  <section class="pane" id="s-msg" hidden>
+    <div class="card" id="pushStat"></div><div id="msgList"></div></section>
 </main>
 
 <div id="pin" hidden></div>
@@ -322,10 +323,11 @@ $("#notifBox").addEventListener("click", async (e) => {
 });
 // Web Push: ลงทะเบียนเครื่องนี้ให้รับแจ้งเตือนแม้ปิดแอป
 function b64ToU8(b64) { const p = "=".repeat((4 - (b64.length % 4)) % 4); const s = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, (c) => c.charCodeAt(0)); }
-let pushDone = false;
-async function ensurePush() {
-  if (pushDone || !DB.live || !("PushManager" in window) || !("serviceWorker" in navigator)) return;
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
+let pushDone = false, pushBusy = false, pushErr = "", pushEndpoint = "";
+async function ensurePush(force) {
+  if ((pushDone && !force) || pushBusy || !DB.live || !("PushManager" in window) || !("serviceWorker" in navigator)) return renderPushStat();
+  if (!("Notification" in window) || Notification.permission !== "granted") return renderPushStat();
+  pushBusy = true; pushErr = "";
   try {
     const reg = swReg || (await navigator.serviceWorker.ready);
     let subn = await reg.pushManager.getSubscription();
@@ -334,9 +336,43 @@ async function ensurePush() {
       subn = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(publicKey) });
     }
     await DB.fn("subscribe", { subscription: subn.toJSON(), personnel_id: me || null });
-    pushDone = true;
-  } catch (e) { console.warn("push subscribe failed", e); }
+    pushEndpoint = subn.endpoint; pushDone = true;
+  } catch (e) { pushErr = e.message || String(e); console.warn("push subscribe failed", e); }
+  pushBusy = false; renderPushStat();
 }
+function renderPushStat() {
+  const el = $("#pushStat"); if (!el) return;
+  const hasN = "Notification" in window, perm = hasN ? Notification.permission : "ไม่รองรับ";
+  const hasPush = "PushManager" in window && "serviceWorker" in navigator;
+  const row = (ok, t) => `<div style="padding:3px 0">${ok === true ? "✅" : ok === false ? "❌" : "⏳"} ${t}</div>`;
+  let tip = "";
+  if (isIOS && !isStandalone) tip = "iPhone: กดปุ่มแชร์ ⬆︎ ใน Safari → \"เพิ่มไปยังหน้าจอโฮม\" แล้วเปิดแอปจากไอคอน ศอญ. (ไม่ใช่จาก Safari)";
+  else if (!hasPush) tip = "เบราว์เซอร์นี้ไม่รองรับ — Android ให้เปิดด้วย Chrome, iPhone ต้องเป็น iOS 16.4 ขึ้นไปและเปิดจากหน้าจอโฮม";
+  else if (perm === "denied") tip = "การแจ้งเตือนถูกบล็อก: เปิดที่ ตั้งค่า → แอป/เบราว์เซอร์ → การแจ้งเตือน → อนุญาต แล้วกลับมากดลองใหม่";
+  else if (perm !== "granted") tip = "กดปุ่ม \"เปิดการแจ้งเตือน\" แล้วกด อนุญาต";
+  else if (pushErr) tip = "ลงทะเบียนไม่สำเร็จ: " + pushErr;
+  el.innerHTML = `<b>🔔 สถานะการแจ้งเตือนของเครื่องนี้</b>
+    ${row(isIOS ? isStandalone : true, isIOS ? (isStandalone ? "เปิดจากไอคอนหน้าจอโฮม" : "ยังเปิดจาก Safari (ต้องเปิดจากไอคอนหน้าจอโฮม)") : "อุปกรณ์: Android/คอม")}
+    ${row(hasPush, hasPush ? "เบราว์เซอร์รองรับการแจ้งเตือน" : "เบราว์เซอร์ไม่รองรับการแจ้งเตือน")}
+    ${row(perm === "granted" ? true : perm === "default" ? null : false, "สิทธิ์แจ้งเตือน: " + ({ granted: "อนุญาตแล้ว", denied: "ถูกบล็อก", default: "ยังไม่ได้อนุญาต" }[perm] || perm))}
+    ${row(pushDone ? true : pushBusy ? null : false, pushDone ? "ลงทะเบียนกับระบบ กอร. แล้ว" : pushBusy ? "กำลังลงทะเบียน…" : "ยังไม่ได้ลงทะเบียนกับระบบ กอร.")}
+    ${tip ? `<div style="margin-top:6px;background:#fff7ed;border-radius:8px;padding:8px;font-size:14px">👉 ${esc(tip)}</div>` : ""}
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      ${hasN && perm !== "granted" && perm !== "denied" ? '<button class="ackbtn" id="psOn">เปิดการแจ้งเตือน</button>' : ""}
+      ${perm === "granted" ? '<button class="ackbtn" id="psRe">ลงทะเบียนใหม่</button>' : ""}
+      ${pushDone ? '<button class="ackbtn" id="psTest" style="background:var(--green)">ส่งแจ้งเตือนทดสอบมาเครื่องนี้</button>' : ""}
+    </div><div id="psMsg" style="font-size:13px;margin-top:6px;color:var(--mute)"></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const id = e.target && e.target.id;
+  if (id === "psOn") { unlockAudio(); await Notification.requestPermission(); pushDone = false; ensurePush(true); renderNotifBox(); }
+  if (id === "psRe") { pushDone = false; try { const r = await navigator.serviceWorker.ready; const s = await r.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (_) {} ensurePush(true); }
+  if (id === "psTest") {
+    $("#psMsg").textContent = "กำลังส่ง… ลองกดปุ่มโฮมออกจากแอปเพื่อดูว่าเด้งไหม";
+    try { await DB.fn("test", { endpoint: pushEndpoint }); $("#psMsg").textContent = "✅ ส่งแล้ว ควรเด้งภายในไม่กี่วินาที"; }
+    catch (er) { $("#psMsg").textContent = "❌ " + er.message; }
+  }
+});
 
 function setBadge() {
   const p = meP(); if (!p) return;

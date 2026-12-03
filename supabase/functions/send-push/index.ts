@@ -41,6 +41,18 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    if (body.action === "test") {
+      const { data: s } = await sb.from("duty_push_subs").select("subscription").eq("endpoint", body.endpoint || "").maybeSingle();
+      if (!s) return json({ error: "เครื่องนี้ยังไม่ได้ลงทะเบียนในระบบ" }, 404);
+      webpush.setVapidDetails("https://nongnobee01-ui.github.io/jitarsa/", keys.public_key, keys.private_key);
+      try {
+        await webpush.sendNotification(s.subscription, JSON.stringify({ title: "🔔 ทดสอบแจ้งเตือน", body: "ถ้าเห็นข้อความนี้ แปลว่ามือถือรับคำสั่งจาก กอร. ได้แล้ว", tag: "test" }), { TTL: 600, urgency: "high" });
+        return json({ ok: true });
+      } catch (e) {
+        return json({ error: "ส่งไม่สำเร็จ " + ((e as { statusCode?: number }).statusCode || "") + " " + String((e as Error).message || e) }, 500);
+      }
+    }
+
     if (body.action === "unsubscribe") {
       if (body.endpoint) await sb.from("duty_push_subs").delete().eq("endpoint", body.endpoint);
       return json({ ok: true });
