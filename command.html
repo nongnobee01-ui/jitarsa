@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f2a17">
+<title>กอร.สั่งการ — ภาพรวมกำลังพลประจำจุด</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="seed-data.js"></script>
+<script src="db.js"></script>
+<style>
+  :root{--olive:#1f2a17;--olive2:#3b4a2a;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#eef0e8;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#dfe2d6}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:Sarabun,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{background:var(--olive);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+  header .t{font-weight:800;font-size:18px}
+  header .sub{font-size:13px;opacity:.75}
+  header .grow{flex:1}
+  #clock{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+  .hbtn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+  .hbtn:hover{background:rgba(255,255,255,.1)}
+  .badge-mode{font-size:11px;background:#f59e0b;color:#000;border-radius:6px;padding:2px 6px;font-weight:700}
+  #err{background:var(--red);color:#fff;padding:8px 18px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px 18px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+  .kpi span{font-size:13px;color:var(--mute)}
+  .kpi b{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .kpi.g{border-left:6px solid var(--green)} .kpi.g b{color:var(--green)}
+  .kpi.r{border-left:6px solid var(--red)} .kpi.r b{color:var(--red)}
+  .kpi .bar{height:8px;background:var(--red-bg);border-radius:4px;margin-top:8px;overflow:hidden}
+  .kpi .bar i{display:block;height:100%;background:var(--green)}
+  .wrap{display:grid;grid-template-columns:1fr 380px;gap:14px;padding:14px 18px 18px;align-items:start}
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  .chipbtn{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;font:inherit;cursor:pointer}
+  .chipbtn.act{background:var(--olive2);color:#fff;border-color:var(--olive2)}
+  .toolbar input{flex:1;min-width:160px;padding:7px 12px;border:1px solid var(--line);border-radius:20px;font:inherit}
+  .legend{font-size:13px;color:var(--mute);display:flex;gap:12px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--red);border-radius:14px;padding:12px 14px}
+  .pcard.full{border-top-color:var(--green)}
+  .pcard .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .pcard .ph b{font-size:16px}
+  .pcard .cnt{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+  .pcard .cnt .g{color:var(--green)}
+  .pcard .pbar{height:6px;background:var(--red-bg);border-radius:3px;margin:8px 0 10px;overflow:hidden}
+  .pcard .pbar i{display:block;height:100%;background:var(--green);transition:width .4s}
+  .person{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;margin-bottom:4px;font-size:14px}
+  .person.on{background:var(--green-bg)} .person.off{background:var(--red-bg)}
+  .person .d{width:10px;height:10px;border-radius:50%;flex:none}
+  .person.on .d{background:var(--green)} .person.off .d{background:var(--red)}
+  .person .n{flex:1}
+  .person small{color:var(--mute);font-variant-numeric:tabular-nums}
+  .person.flash{animation:fl 1.2s 2}
+  @keyframes fl{50%{box-shadow:0 0 0 3px var(--green)}}
+  .empty{color:var(--mute);text-align:center;padding:20px}
+  .sk{display:inline-block;min-width:20px;text-align:center;border-radius:5px;font-size:11px;font-weight:800;padding:0 5px;margin-left:4px;vertical-align:middle;color:#fff}
+  .sk-A{background:#1d4ed8}.sk-B{background:#7c3aed}.sk-C{background:#78716c}
+  .mic{font-size:12px;margin-left:2px}
+  .person .pos{display:block;font-size:11px;color:var(--mute);line-height:1.2}
+  /* แชท */
+  .chat{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:460px;position:sticky;top:70px}
+  .chat h3{margin:0;padding:12px 14px;border-bottom:1px solid var(--line);font-size:16px;display:flex;justify-content:space-between}
+  .chat h3 small{font-weight:400;color:var(--mute)}
+  #chatList{flex:1;overflow:auto;padding:12px;background:#f7f8f3}
+  .msg{background:#d9f2c6;border-radius:16px 4px 16px 16px;padding:9px 12px;margin:0 0 10px 30px}
+  .msg.urgent{background:#fecaca;border:2px solid var(--red)}
+  .msg .hd{display:flex;gap:6px;font-size:12px;color:#3f4a33;margin-bottom:3px;align-items:center}
+  .msg .hd b{flex:1}
+  .tag{background:var(--red);color:#fff;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700}
+  .msg .body{white-space:pre-wrap;word-break:break-word}
+  .msg .ft{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px}
+  .ackinfo{background:none;border:0;padding:0;font:inherit;font-size:12px;color:#14532d;font-weight:700;cursor:pointer;text-decoration:underline}
+  .del{background:none;border:0;color:#7b8070;cursor:pointer;font-size:12px}
+  form.comp{border-top:1px solid var(--line);padding:10px;display:grid;gap:8px}
+  form.comp input,form.comp textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px}
+  form.comp textarea{resize:vertical;min-height:64px}
+  .comp .r{display:flex;gap:8px;align-items:center}
+  .comp label{display:flex;gap:6px;align-items:center;color:var(--red);font-weight:700;white-space:nowrap}
+  .comp label input{width:auto}
+  .send{flex:1;border:0;background:var(--olive2);color:#fff;border-radius:10px;padding:10px;font:inherit;font-weight:800;cursor:pointer}
+  .quick{display:flex;gap:6px;flex-wrap:wrap}
+  .quick button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
+  /* dialog */
+  dialog{border:0;border-radius:16px;padding:0;width:min(980px,96vw);max-height:90vh}
+  dialog::backdrop{background:rgba(0,0,0,.45)}
+  .dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--olive);color:#fff}
+  .dh button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+  .db{padding:16px 18px;display:grid;grid-template-columns:1fr 1.6fr;gap:18px;overflow:auto;max-height:calc(90vh - 60px)}
+  .db h4{margin:0 0 8px}
+  .db input,.db textarea,.db select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%}
+  .db textarea{min-height:110px}
+  .db .r{display:flex;gap:6px;margin-bottom:8px}
+  .db .r input{flex:1}
+  .pbtn{border:0;background:var(--olive2);color:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+  .li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .li .n{flex:1}
+  .li select{width:170px;padding:4px 6px}
+  .x{background:none;border:0;color:var(--red);cursor:pointer;font-size:16px}
+  .hint{font-size:12px;color:var(--mute);margin:4px 0 8px}
+  #ackDlg{width:min(520px,94vw)}
+  #ackDlg .db{grid-template-columns:1fr 1fr}
+  #ackDlg .li{font-size:13px}
+  #pin{position:fixed;inset:0;background:var(--olive);display:flex;align-items:center;justify-content:center;z-index:50}
+  #pin[hidden]{display:none}
+  #pin form{background:#fff;border-radius:16px;padding:24px;width:300px;text-align:center}
+  #pin input{font:inherit;font-size:24px;text-align:center;letter-spacing:8px;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}.chat{position:static;height:560px}.kpis{grid-template-columns:repeat(2,1fr)}.db{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="pin" hidden>
+  <form id="pinForm"><b style="font-size:18px">กอร.สั่งการ</b><div class="hint">ใส่รหัสเข้าใช้งาน</div><input id="pinInput" type="password" inputmode="numeric" autocomplete="off"><button class="pbtn" style="width:100%">เข้าสู่ระบบ</button></form>
+</div>
+
+<header>
+  <div>
+    <div class="t">กอร.สั่งการ — ภาพรวมกำลังพลประจำจุด</div>
+    <div class="sub" id="mission"></div>
+  </div>
+  <span class="badge-mode" id="mode" hidden>โหมดทดลอง</span>
+  <div class="grow"></div>
+  <div id="clock"></div>
+  <button class="hbtn" id="btnReset" title="ตั้งทุกคนเป็น OFF DUTY เพื่อเริ่มกะใหม่">↺ เริ่มกะใหม่</button>
+  <button class="hbtn" id="btnMgr">⚙ จัดการจุด/รายชื่อ</button>
+</header>
+<div id="err" hidden></div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="wrap">
+  <section>
+    <div class="toolbar">
+      <button class="chipbtn act" data-f="all">ทั้งหมด</button>
+      <button class="chipbtn" data-f="off">เฉพาะยังไม่เข้า 🔴</button>
+      <button class="chipbtn" data-f="on">เฉพาะเข้าแล้ว 🟢</button>
+      <select id="block" class="chipbtn"><option value="">ทุกโซน</option></select>
+      <input id="search" placeholder="ค้นหาชื่อ / ตำแหน่ง / จุด">
+      <span class="legend"><span><i style="background:var(--green)"></i>เข้าปฏิบัติงานแล้ว</span><span><i style="background:var(--red)"></i>ยังไม่เข้าปฏิบัติงาน</span></span>
+    </div>
+    <div id="grid"></div>
+  </section>
+
+  <aside class="chat">
+    <h3>📢 ช่องสั่งการ <small id="chatCount"></small></h3>
+    <div id="chatList"></div>
+    <form class="comp" id="comp">
+      <input id="sender" placeholder="ผู้สั่งการ เช่น จนท.สื่อสาร / ร.อ.สมศักดิ์">
+      <div class="quick" id="quick"></div>
+      <textarea id="body" placeholder="พิมพ์ข้อความสั่งการ… (Ctrl+Enter เพื่อส่ง)"></textarea>
+      <div class="r"><label><input type="checkbox" id="urgent">ด่วน</label><button class="send" id="sendBtn">ส่งคำสั่ง ➤</button></div>
+    </form>
+  </aside>
+</div>
+
+<dialog id="mgr">
+  <div class="dh"><b>จัดการจุดและรายชื่อกำลังพล</b><button id="mgrClose">×</button></div>
+  <div class="db">
+    <div>
+      <h4>📍 จุดปฏิบัติงาน</h4>
+      <div class="r"><input id="newPoint" placeholder="ชื่อจุด เช่น จุด 5 ท่าน้ำ"><button class="pbtn" id="addPoint">เพิ่ม</button></div>
+      <div id="pointList"></div>
+    </div>
+    <div>
+      <h4>👥 เพิ่มรายชื่อ (วางได้หลายบรรทัด)</h4>
+      <div class="hint">รูปแบบ 1 บรรทัด/คน: <b>ยศ ชื่อ สกุล | ชื่อจุด | เบอร์โทร</b> (จุดและเบอร์ไม่ใส่ก็ได้ / ถ้าชื่อจุดยังไม่มี ระบบสร้างให้) — วางจาก Excel แบบ 3 คอลัมน์ก็ได้</div>
+      <textarea id="bulk" placeholder="ส.อ. สมชาย ใจดี | จุด 1 ท่าเรือ | 0812345678&#10;พลฯ ปิยะ สายบุญ | จุด 2 สะพาน"></textarea>
+      <div class="r" style="margin-top:8px"><button class="pbtn" id="addBulk">เพิ่มรายชื่อ</button><span class="hint" id="bulkMsg"></span></div>
+      <h4 style="margin-top:14px">รายชื่อทั้งหมด <span class="hint" id="pplCount"></span></h4>
+      <div id="pplList"></div>
+      <div id="demoBox" hidden style="margin-top:14px"><button class="pbtn" style="background:#92400e" id="resetDemo">ล้างข้อมูลทดลอง</button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="ackDlg">
+  <div class="dh"><b id="ackTitle">การรับทราบ</b><button onclick="document.getElementById('ackDlg').close()">×</button></div>
+  <div class="db" id="ackBody"></div>
+</dialog>
+
+<script>
+const { esc, tm, dt, ls, badges } = U;
+let block = "";
+const $ = (s) => document.querySelector(s);
+const cfg = window.APP_CONFIG || {};
+let D = { points: [], personnel: [], messages: [], acks: [] };
+let filter = "all", prevOn = new Map(), firstLoad = true, openAck = null;
+
+$("#mission").textContent = cfg.MISSION_NAME || "";
+$("#mode").hidden = DB.live;
+$("#demoBox").hidden = DB.live;
+$("#sender").value = ls.get("cmd_sender") || "จนท.สื่อสาร";
+
+// ---------- รหัสเข้า ----------
+if (cfg.COMMAND_PIN && sessionStorage.getItem("cmd_ok") !== "1") { $("#pin").hidden = false; setTimeout(() => $("#pinInput").focus(), 50); }
+$("#pinForm").onsubmit = (e) => {
+  e.preventDefault();
+  if ($("#pinInput").value === String(cfg.COMMAND_PIN)) { sessionStorage.setItem("cmd_ok", "1"); $("#pin").hidden = true; }
+  else { $("#pinInput").value = ""; alert("รหัสไม่ถูกต้อง"); }
+};
+
+// ---------- นาฬิกา ----------
+function tick() { $("#clock").textContent = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+setInterval(tick, 1000); tick();
+
+async function refresh() {
+  try { D = await DB.getAll(); $("#err").hidden = true; }
+  catch (e) { $("#err").hidden = false; $("#err").textContent = "เชื่อมต่อฐานข้อมูลไม่ได้: " + e.message; }
+  render();
+}
+DB.subscribe(refresh);
+
+const pointName = (id) => (D.points.find((p) => p.id === id) || {}).name || "ไม่ระบุจุด";
+
+function render() { renderKpi(); renderGrid(); renderChat(); if ($("#mgr").open) renderMgr(); if (openAck) showAck(openAck); }
+
+function renderKpi() {
+  const tot = D.personnel.length, on = D.personnel.filter((p) => p.on_duty).length, pct = tot ? Math.round((on / tot) * 100) : 0;
+  const ptsFull = D.points.filter((pt) => { const ps = D.personnel.filter((p) => p.point_id === pt.id); return ps.length && ps.every((p) => p.on_duty); }).length;
+  $("#kpis").innerHTML = `
+    <div class="kpi"><span>กำลังพลทั้งหมด</span><b>${tot}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="kpi g"><span>🟢 เข้าปฏิบัติงานแล้ว</span><b>${on} <small style="font-size:16px">(${pct}%)</small></b></div>
+    <div class="kpi r"><span>🔴 ยังไม่เข้าปฏิบัติงาน</span><b>${tot - on}</b></div>
+    <div class="kpi"><span>จุดที่กำลังพลครบ</span><b>${ptsFull}/${D.points.length}</b></div>`;
+}
+
+function renderGrid() {
+  const q = $("#search").value.trim().toLowerCase();
+  const blocks = [...new Set(D.points.map(zoneOf))];
+  const bsel = $("#block");
+  if (bsel.options.length - 1 !== blocks.length) bsel.innerHTML = '<option value="">ทุกโซน</option>' + blocks.map((b) => `<option value="${esc(b)}">โซน ${esc(b)}</option>`).join("");
+  bsel.value = block;
+  let groups = D.points.map((pt) => ({ pt, ppl: D.personnel.filter((p) => p.point_id === pt.id) }));
+  const none = D.personnel.filter((p) => !D.points.some((pt) => pt.id === p.point_id));
+  if (none.length) groups.push({ pt: { id: "_", name: "ไม่ระบุจุด" }, ppl: none });
+  if (block) groups = groups.filter((g) => zoneOf(g.pt) === block);
+  const html = groups.map(({ pt, ppl }) => {
+    const on = ppl.filter((p) => p.on_duty).length;
+    let show = ppl.filter((p) => filter === "all" || (filter === "on" ? p.on_duty : !p.on_duty));
+    if (q && !pt.name.toLowerCase().includes(q)) show = show.filter((p) => (p.rank + " " + p.name + " " + (p.position || "")).toLowerCase().includes(q));
+    if ((q || filter !== "all") && !show.length) return "";
+    show.sort((a, b) => (a.on_duty === b.on_duty ? 0 : a.on_duty ? 1 : -1)); // คนที่ยังไม่เข้า ขึ้นก่อน
+    const pct = ppl.length ? (on / ppl.length) * 100 : 0;
+    return `<div class="pcard ${ppl.length && on === ppl.length ? "full" : ""}">
+      <div class="ph"><b>📍 ${esc(pt.name)}</b><span class="cnt"><span class="g">${on}</span>/${ppl.length}</span></div>
+      <div class="pbar"><i style="width:${pct}%"></i></div>
+      ${show.map((p) => {
+        const flash = !firstLoad && p.on_duty && prevOn.get(p.id) === false ? " flash" : "";
+        return `<div class="person ${p.on_duty ? "on" : "off"}${flash}" title="${esc(p.phone || "")}"><span class="d"></span><span class="n">${esc(p.rank)} ${esc(p.name)} ${badges(p)}${p.position ? `<span class="pos">${esc(p.position)}</span>` : ""}</span>
+          <small>${p.on_duty ? "เข้า " + tm(p.status_at) : p.status_at ? "ออก " + tm(p.status_at) : "—"}</small>
+          ${p.phone ? `<a href="tel:${esc(p.phone)}" title="โทร" style="text-decoration:none">📞</a>` : ""}</div>`;
+      }).join("") || '<div class="empty" style="padding:8px">ยังไม่มีกำลังพลในจุดนี้</div>'}
+    </div>`;
+  }).join("");
+  $("#grid").innerHTML = html || `<div class="empty">${D.points.length ? "ไม่พบรายการ" : "ยังไม่มีจุดปฏิบัติงาน — กด ⚙ จัดการจุด/รายชื่อ"}</div>`;
+  prevOn = new Map(D.personnel.map((p) => [p.id, p.on_duty]));
+  firstLoad = false;
+}
+document.querySelectorAll(".chipbtn").forEach((b) => b.onclick = () => {
+  filter = b.dataset.f; document.querySelectorAll(".chipbtn").forEach((x) => x.classList.toggle("act", x === b)); renderGrid();
+});
+$("#search").addEventListener("input", renderGrid);
+$("#block").addEventListener("change", (e) => { block = e.target.value; renderGrid(); });
+function zoneOf(pt) { const m = /^([A-Za-zก-ฮ]+)/.exec(pt.name || ""); return m ? m[1].toUpperCase() : "อื่นๆ"; }
+
+// ---------- ช่องสั่งการ ----------
+function renderChat() {
+  const box = $("#chatList");
+  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 40;
+  const tot = D.personnel.length;
+  $("#chatCount").textContent = D.messages.length + " ข้อความ";
+  box.innerHTML = D.messages.length ? D.messages.map((m) => {
+    const n = D.acks.filter((a) => a.message_id === m.id).length;
+    return `<div class="msg ${m.urgent ? "urgent" : ""}">
+      <div class="hd"><b>${esc(m.sender)}</b>${m.urgent ? '<span class="tag">ด่วน</span>' : ""}<span>${dt(m.created_at)}</span></div>
+      <div class="body">${esc(m.body)}</div>
+      <div class="ft"><button class="ackinfo" data-ack="${m.id}">รับทราบ ${n}/${tot}</button><button class="del" data-del="${m.id}">ลบ</button></div>
+    </div>`;
+  }).join("") : '<div class="empty">ยังไม่มีข้อความสั่งการ</div>';
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+$("#chatList").addEventListener("click", async (e) => {
+  const a = e.target.closest("[data-ack]"); if (a) { openAck = a.dataset.ack; showAck(openAck); $("#ackDlg").showModal(); return; }
+  const d = e.target.closest("[data-del]");
+  if (d && confirm("ลบข้อความนี้?")) { await DB.deleteMessage(d.dataset.del).catch((er) => alert(er.message)); refresh(); }
+});
+$("#ackDlg").addEventListener("close", () => (openAck = null));
+
+function showAck(mid) {
+  const m = D.messages.find((x) => x.id === mid); if (!m) return;
+  const acks = new Map(D.acks.filter((a) => a.message_id === mid).map((a) => [a.personnel_id, a]));
+  const yes = D.personnel.filter((p) => acks.has(p.id)), no = D.personnel.filter((p) => !acks.has(p.id));
+  $("#ackTitle").textContent = "การรับทราบ: " + m.body.slice(0, 40);
+  $("#ackBody").innerHTML = `
+    <div><h4 style="color:var(--green)">✓ รับทราบแล้ว (${yes.length})</h4>${yes.map((p) => `<div class="li"><span class="n">${esc(p.rank)} ${esc(p.name)}<br><small>${esc(pointName(p.point_id))}</small></span><small>${tm(acks.get(p.id).created_at)}</small></div>`).join("") || '<div class="hint">-</div>'}</div>
+    <div><h4 style="color:var(--red)">ยังไม่รับทราบ (${no.length})</h4>${no.map((p) => `<div class="li"><span class="n">${esc(p.rank)} ${esc(p.name)}<br><small>${esc(pointName(p.point_id))}</small></span></div>`).join("") || '<div class="hint">ครบทุกคน</div>'}</div>`;
+}
+
+const QUICK = ["ทุกจุดรายงานยอดกำลังพล", "เตรียมพร้อม เรือขบวนกำลังผ่าน", "เปลี่ยนกะตามเวลาที่กำหนด", "ทุกจุดกดรับทราบ"];
+$("#quick").innerHTML = QUICK.map((t) => `<button type="button">${esc(t)}</button>`).join("");
+$("#quick").onclick = (e) => { if (e.target.tagName === "BUTTON") { $("#body").value = e.target.textContent; $("#body").focus(); } };
+
+$("#comp").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = $("#body").value.trim(), sender = $("#sender").value.trim() || "จนท.สื่อสาร";
+  if (!body) return;
+  ls.set("cmd_sender", sender);
+  $("#sendBtn").disabled = true;
+  try { await DB.sendMessage({ sender, body, urgent: $("#urgent").checked }); $("#body").value = ""; $("#urgent").checked = false; }
+  catch (er) { alert("ส่งไม่สำเร็จ: " + er.message); }
+  $("#sendBtn").disabled = false;
+  await refresh(); $("#chatList").scrollTop = $("#chatList").scrollHeight;
+};
+$("#body").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("#comp").requestSubmit(); });
+
+// ---------- เริ่มกะใหม่ ----------
+$("#btnReset").onclick = async () => {
+  if (!confirm("ตั้งกำลังพลทุกคนเป็น OFF DUTY (สีแดง) เพื่อเริ่มกะใหม่?")) return;
+  await DB.resetAll().catch((e) => alert(e.message)); refresh();
+};
+
+// ---------- จัดการข้อมูล ----------
+$("#btnMgr").onclick = () => { renderMgr(); $("#mgr").showModal(); };
+$("#mgrClose").onclick = () => $("#mgr").close();
+
+function renderMgr() {
+  $("#pointList").innerHTML = D.points.map((p) => `<div class="li"><span class="n">${esc(p.name)} <small class="hint">(${D.personnel.filter((x) => x.point_id === p.id).length} นาย)</small></span><button class="x" data-dp="${p.id}" title="ลบจุด">✕</button></div>`).join("") || '<div class="hint">ยังไม่มีจุด</div>';
+  const opts = (sel) => `<option value="">— ไม่ระบุจุด —</option>` + D.points.map((p) => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  $("#pplCount").textContent = `(${D.personnel.length} นาย)`;
+  $("#pplList").innerHTML = D.personnel.map((p) => `<div class="li"><span class="d" style="width:10px;height:10px;border-radius:50%;background:${p.on_duty ? "var(--green)" : "var(--red)"}"></span><span class="n">${esc(p.rank)} ${esc(p.name)} ${badges(p)} <small class="hint">${esc(p.position || "")} ${esc(p.phone || "")}</small></span><select data-mv="${p.id}">${opts(p.point_id)}</select><button class="x" data-dl="${p.id}" title="ลบ">✕</button></div>`).join("") || '<div class="hint">ยังไม่มีรายชื่อ</div>';
+}
+$("#mgr").addEventListener("click", async (e) => {
+  const dp = e.target.closest("[data-dp]"), dl = e.target.closest("[data-dl]");
+  try {
+    if (dp && confirm("ลบจุดนี้? (กำลังพลในจุดจะกลายเป็น 'ไม่ระบุจุด')")) await DB.deletePoint(dp.dataset.dp);
+    if (dl && confirm("ลบรายชื่อนี้?")) await DB.deletePersonnel(dl.dataset.dl);
+  } catch (er) { alert(er.message); }
+  if (dp || dl) refresh();
+});
+$("#mgr").addEventListener("change", async (e) => {
+  const mv = e.target.closest("[data-mv]"); if (!mv) return;
+  await DB.updatePersonnel(mv.dataset.mv, { point_id: mv.value || null }).catch((er) => alert(er.message)); refresh();
+});
+$("#addPoint").onclick = async () => {
+  const n = $("#newPoint").value.trim(); if (!n) return;
+  await DB.addPoint(n).catch((e) => alert(e.message)); $("#newPoint").value = ""; refresh();
+};
+
+const RANK_RE = /^(พล\.?[อทต]\.?|พ\.?[อทต]\.?|ร\.?[อทต]\.?|จ\.?ส\.?[อทต]\.?|ส\.?[อทต]\.?|พลฯ|พลทหาร|นาย|นาง|นางสาว|น\.ส\.)$/;
+$("#addBulk").onclick = async () => {
+  const lines = $("#bulk").value.split(/\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return;
+  $("#addBulk").disabled = true; $("#bulkMsg").textContent = "กำลังเพิ่ม…";
+  try {
+    const pts = D.points.slice(), rows = [];
+    for (const l of lines) {
+      const parts = l.split(/\s*[|\t]\s*/);
+      const full = (parts[0] || "").replace(/\s+/g, " ").trim(); if (!full) continue;
+      const toks = full.split(" ");
+      let rank = "", name = full;
+      if (toks.length > 1 && (RANK_RE.test(toks[0]) || /\.$/.test(toks[0]))) { rank = toks[0]; name = toks.slice(1).join(" "); }
+      let point_id = null; const pn = (parts[1] || "").trim();
+      if (pn) {
+        let pt = pts.find((p) => p.name === pn) || pts.find((p) => p.name.includes(pn) || pn.includes(p.name));
+        if (!pt) { pt = await DB.addPoint(pn); pts.push(pt); }
+        point_id = pt.id;
+      }
+      rows.push({ rank, name, point_id, phone: (parts[2] || "").trim() });
+    }
+    await DB.addPersonnel(rows);
+    $("#bulk").value = ""; $("#bulkMsg").textContent = `เพิ่ม ${rows.length} นาย แล้ว`;
+  } catch (e) { alert("เพิ่มไม่สำเร็จ: " + e.message); $("#bulkMsg").textContent = ""; }
+  $("#addBulk").disabled = false; refresh();
+};
+$("#resetDemo").onclick = () => { if (confirm("ล้างข้อมูลทดลองทั้งหมดกลับเป็นค่าเริ่มต้น?")) DB.resetDemo(); };
+
+refresh();
+</script>
+</body>
+</html>

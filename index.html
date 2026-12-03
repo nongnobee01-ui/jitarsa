@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4aa8">
+<title>รายงานเข้าปฏิบัติงาน — จิตอาสาบรรยาย ศอญ.</title>
+<meta name="description" content="จิตอาสาบรรยาย พื้นที่รับเสด็จฯ 16 ธ.ค. 69 — ค้นหาชื่อตัวเอง แล้วติกเข้าปฏิบัติงาน">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="จิตอาสา ศอญ.">
+<!-- รูปพรีวิวตอนแชร์ลิงก์ (LINE / Facebook) — ต้องเป็น URL เต็ม: แก้ให้ตรงชื่อ repo จริง -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nongnobee01-ui.github.io/jitarsa/">
+<meta property="og:title" content="รายงานเข้าปฏิบัติงาน — จิตอาสาบรรยาย">
+<meta property="og:description" content="พื้นที่รับเสด็จฯ 16 ธ.ค. 69 • ค้นหาชื่อตัวเอง แล้วติกเข้าปฏิบัติงาน">
+<meta property="og:image" content="https://nongnobee01-ui.github.io/jitarsa/img/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="seed-data.js"></script>
+<script src="db.js"></script>
+<style>
+  :root{--olive:#0b4aa8;--olive2:#0b4aa8;--gold:#f5c400;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#f3f4ef;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#e3e5dc}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:Sarabun,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;-webkit-tap-highlight-color:transparent}
+  header{position:sticky;top:0;z-index:5;background:var(--olive);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;align-items:center;gap:10px;border-bottom:4px solid var(--gold)}
+  header .logo{width:46px;height:46px;flex:none;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #fff}
+  header .t{font-weight:800;font-size:17px;line-height:1.2}
+  header .sub{font-size:13px;opacity:.8}
+  header .grow{flex:1}
+  .badge-mode{font-size:11px;background:#f59e0b;color:#000;border-radius:6px;padding:2px 6px;font-weight:700}
+  #err{background:var(--red);color:#fff;padding:8px 16px;font-size:14px}
+  main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .pane[hidden],#pick[hidden]{display:none}
+  h2{font-size:18px;margin:4px 0 12px}
+  input,textarea,select{font:inherit;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  /* เลือกชื่อ */
+  .pick-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid var(--line);cursor:pointer}
+  .pick-item:active{background:#eef0e8}
+  .pick-item small{color:var(--mute)}
+  /* หน้าเข้างาน */
+  .profile .rank{color:var(--mute);font-size:14px}
+  .profile .name{font-size:20px;font-weight:800}
+  .profile .pt{margin-top:6px;display:inline-block;background:#eef0e8;border-radius:8px;padding:3px 10px;font-size:14px}
+  .status{border-radius:16px;padding:22px 16px;text-align:center;margin-bottom:14px;border:2px solid}
+  .status.on{background:var(--green-bg);border-color:var(--green);color:#14532d}
+  .status.off{background:var(--red-bg);border-color:var(--red);color:#7f1d1d}
+  .status .big{font-size:34px;font-weight:800;letter-spacing:1px}
+  .status .lbl{font-size:16px;font-weight:600}
+  .status .since{font-size:13px;opacity:.8;margin-top:4px}
+  .pulse{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:middle}
+  .on .pulse{background:var(--green);box-shadow:0 0 0 0 rgba(22,163,74,.6);animation:pl 1.6s infinite}
+  .off .pulse{background:var(--red)}
+  @keyframes pl{70%{box-shadow:0 0 0 12px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+  .btn{display:block;width:100%;border:0;border-radius:14px;padding:18px;font:inherit;font-weight:800;font-size:19px;color:#fff;cursor:pointer}
+  .btn:disabled{opacity:.5}
+  .btn.green{background:var(--green)}
+  .btn.red{background:var(--red)}
+  .btn small{display:block;font-weight:500;font-size:13px;opacity:.9}
+  .link{background:none;border:0;color:var(--olive2);font:inherit;text-decoration:underline;cursor:pointer;padding:8px 0}
+  /* ภาพรวม */
+  .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .sum div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .sum b{display:block;font-size:26px;line-height:1.1}
+  .sum .g b{color:var(--green)} .sum .r b{color:var(--red)}
+  .sum span{font-size:12px;color:var(--mute)}
+  .ptbox h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between}
+  .ptbox h3 span{font-weight:600;font-size:14px;color:var(--mute)}
+  .row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}
+  .row:first-of-type{border-top:0}
+  .dot{width:12px;height:12px;border-radius:50%;flex:none}
+  .dot.on{background:var(--green)} .dot.off{background:var(--red)}
+  .row .nm{flex:1} .row small{color:var(--mute)}
+  .row.me{font-weight:700}
+  /* ข้อความ */
+  .msg{background:#fff;border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 12px;margin:0 30px 12px 0}
+  .msg.urgent{border:2px solid var(--red);background:#fff7f7}
+  .msg .hd{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-bottom:4px}
+  .msg .hd b{color:var(--olive)}
+  .tag{background:var(--red);color:#fff;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
+  .msg .body{white-space:pre-wrap;word-break:break-word;font-size:16px}
+  .msg .ft{margin-top:8px;display:flex;justify-content:flex-end}
+  .ackbtn{border:0;background:var(--olive);color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+  .acked{color:var(--green);font-weight:700;font-size:14px}
+  .empty{text-align:center;color:var(--mute);padding:30px 0}
+  /* แท็บล่าง */
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav[hidden]{display:none}
+  nav button{flex:1;border:0;background:none;padding:10px 0 12px;font:inherit;font-size:13px;color:var(--mute);position:relative;cursor:pointer}
+  nav button .ic{display:block;font-size:22px;line-height:1.2}
+  nav button.act{color:var(--olive);font-weight:800}
+  nav .nb{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color:#fff;border-radius:10px;font-size:11px;min-width:18px;padding:0 5px;font-weight:700}
+  .sk{display:inline-block;min-width:20px;text-align:center;border-radius:5px;font-size:11px;font-weight:800;padding:0 5px;margin-left:4px;vertical-align:middle;color:#fff}
+  .sk-A{background:#1d4ed8}.sk-B{background:#7c3aed}.sk-C{background:#78716c}
+  .mic{font-size:12px;margin-left:2px}
+  .profile .pos{color:var(--mute);font-size:14px;margin-top:2px}
+  .av{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;background:#d9dccf;color:var(--olive);font-weight:800;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+  .av img{width:100%;height:100%;object-fit:cover;object-position:top}
+  .profile{display:flex;gap:14px;align-items:center}
+  .profile .info{min-width:0}
+  .pick-item .who{display:flex;gap:10px;align-items:center}
+  .row .av{border-width:2px}
+  .row .av.on{box-shadow:0 0 0 2px var(--green)}
+  .hero{text-align:center;padding:6px 0 10px}
+  .hero img{width:96px;height:96px}
+  .hero h2{margin:6px 0 2px;font-size:22px}
+  .hero p{margin:0;color:var(--mute);font-size:14px}
+  .searchbox{position:sticky;top:70px;z-index:3;display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--olive);border-radius:14px;padding:4px 12px;box-shadow:0 4px 14px rgba(11,74,168,.12)}
+  .searchbox input{border:0;padding:12px 0;font-size:18px;outline:none}
+  .hint{font-size:13px;color:var(--mute);margin:8px 2px 0}
+  mark{background:#fde68a;border-radius:3px;padding:0 1px}
+  /* ช่องติก */
+  .tick{display:flex;align-items:center;gap:16px;width:100%;border:3px solid var(--red);background:#fff;border-radius:16px;padding:18px;font:inherit;text-align:left;cursor:pointer;color:var(--ink)}
+  .tick .box{flex:none;width:64px;height:64px;border-radius:12px;border:4px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:900;color:#fff;transition:.15s}
+  .tick b{display:block;font-size:20px}
+  .tick small{color:var(--mute);font-size:14px}
+  .tick.on{border-color:var(--green);background:var(--green-bg)}
+  .tick.on .box{background:var(--green);border-color:var(--green)}
+  .tick:disabled{opacity:.6}
+  .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:.92}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="img/logo.png" alt="ศอญ.">
+  <div class="grow">
+    <div class="t" id="mission">รายงานเข้าปฏิบัติงาน</div>
+    <div class="sub" id="who">กำลังพล</div>
+  </div>
+  <span class="badge-mode" id="mode" hidden>โหมดทดลอง</span>
+</header>
+<div id="err" hidden></div>
+
+<main>
+  <section id="pick" hidden>
+    <div class="hero">
+      <img src="img/logo.png" alt="">
+      <h2>ค้นหาชื่อของท่าน</h2>
+      <p>พิมพ์ชื่อหรือนามสกุล แล้วแตะที่ชื่อตัวเอง</p>
+    </div>
+    <div class="searchbox"><span>🔍</span><input id="pickInput" type="search" placeholder="พิมพ์ชื่อ / นามสกุล / พื้นที่ เช่น A3" autocomplete="off"></div>
+    <div class="hint" id="pickCount"></div>
+    <div class="card" style="padding:0;margin-top:6px" id="pickList"></div>
+  </section>
+
+  <section class="pane" id="s-duty" hidden></section>
+  <section class="pane" id="s-all" hidden>
+    <div id="allSum"></div>
+    <div class="searchbox"><span>🔍</span><input id="allInput" type="search" placeholder="ค้นหาชื่อในภาพรวม" autocomplete="off"></div>
+    <div id="allList" style="margin-top:10px"></div>
+  </section>
+  <section class="pane" id="s-msg" hidden><div id="msgList"></div></section>
+</main>
+
+<nav id="tabs" hidden>
+  <button data-t="duty"><span class="ic">✅</span>เข้างาน</button>
+  <button data-t="all"><span class="ic">👥</span>ภาพรวม</button>
+  <button data-t="msg"><span class="ic">📢</span>คำสั่ง<span class="nb" id="nb" hidden></span></button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const { esc, tm, dt, ls, badges, avatar } = U;
+const $ = (s) => document.querySelector(s);
+const cfg = window.APP_CONFIG || {};
+let D = { points: [], personnel: [], messages: [], acks: [] };
+let me = ls.get("duty_me");
+let tab = ls.get("duty_tab") || "duty";
+let busy = false, firstLoad = true, knownMsg = new Set();
+
+$("#mission").textContent = cfg.MISSION_NAME || "รายงานเข้าปฏิบัติงาน";
+$("#mode").hidden = DB.live;
+
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 1800); }
+const pointName = (id) => (D.points.find((p) => p.id === id) || {}).name || "ไม่ระบุจุด";
+const meP = () => D.personnel.find((p) => p.id === me);
+
+async function refresh() {
+  try { D = await DB.getAll(); $("#err").hidden = true; }
+  catch (e) { $("#err").hidden = false; $("#err").textContent = "เชื่อมต่อฐานข้อมูลไม่ได้: " + e.message; }
+  notifyNew();
+  render();
+}
+DB.subscribe(refresh);
+
+function notifyNew() {
+  const p = meP();
+  D.messages.forEach((m) => {
+    if (!firstLoad && !knownMsg.has(m.id)) {
+      toast((m.urgent ? "🚨 คำสั่งด่วน: " : "📢 คำสั่งใหม่: ") + m.body.slice(0, 40));
+      if (navigator.vibrate) navigator.vibrate(m.urgent ? [300, 100, 300, 100, 300] : 200);
+    }
+    knownMsg.add(m.id);
+  });
+  firstLoad = false;
+}
+
+function render() {
+  const p = meP();
+  $("#pick").hidden = !!p;
+  $("#tabs").hidden = !p;
+  document.querySelectorAll(".pane").forEach((s) => (s.hidden = !p || s.id !== "s-" + tab));
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("act", b.dataset.t === tab));
+  if (!p) { $("#who").textContent = "กรุณาเลือกชื่อ"; renderPick(); return; }
+  $("#who").textContent = `${p.rank} ${p.name} • ${pointName(p.point_id)}`;
+  renderDuty(p); renderAll(p); renderMsg(p);
+}
+
+function renderPick() {
+  const q = $("#pickInput").value.trim().toLowerCase();
+  const all = D.personnel.filter((p) => matchQ(p, q));
+  const list = all.slice(0, 80);
+  $("#pickCount").textContent = q ? `พบ ${all.length} รายชื่อ` : `ทั้งหมด ${D.personnel.length} รายชื่อ — พิมพ์เพื่อค้นหา`;
+  $("#pickList").innerHTML = list.length
+    ? list.map((p) => `<div class="pick-item" data-id="${p.id}"><div class="who">${avatar(p, 46)}<div><b>${esc(p.rank)} ${hl(p.name, q)}</b><br><small>📍 ${esc(pointName(p.point_id))} • ${esc(p.position || "")}</small></div></div><span>›</span></div>`).join("")
+    : `<div class="empty">${D.personnel.length ? "ไม่พบชื่อ" : "ยังไม่มีรายชื่อ — ให้ กอร. เพิ่มรายชื่อก่อน"}</div>`;
+}
+$("#pickInput").addEventListener("input", renderPick);
+$("#allInput").addEventListener("input", () => meP() && renderAll(meP()));
+function matchQ(p, q) {
+  if (!q) return true;
+  const hay = (p.rank + " " + p.name + " " + (p.position || "") + " " + pointName(p.point_id)).toLowerCase();
+  return q.split(/\s+/).every((w) => hay.includes(w));
+}
+function hl(text, q) {
+  let h = esc(text); if (!q) return h;
+  q.split(/\s+/).filter(Boolean).forEach((w) => { const e = esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); h = h.replace(new RegExp(e, "gi"), (m) => `<mark>${m}</mark>`); });
+  return h;
+}
+$("#pickList").addEventListener("click", (e) => {
+  const it = e.target.closest(".pick-item"); if (!it) return;
+  const p = D.personnel.find((x) => x.id === it.dataset.id);
+  if (!confirm(`ยืนยันว่าท่านคือ ${p.rank} ${p.name} ?\nพื้นที่ ${pointName(p.point_id)}`)) return;
+  me = p.id; ls.set("duty_me", me); tab = "duty"; render();
+});
+
+function renderDuty(p) {
+  const on = p.on_duty;
+  $("#s-duty").innerHTML = `
+    <div class="card profile">
+      ${avatar(p, 84)}
+      <div class="info">
+      <div class="rank">${esc(p.rank)}</div>
+      <div class="name">${esc(p.name)} ${badges(p)}</div>
+      ${p.position ? `<div class="pos">${esc(p.position)}</div>` : ""}
+      <div class="pt">📍 ${esc(pointName(p.point_id))}</div>
+      </div>
+    </div>
+    <div class="status ${on ? "on" : "off"}">
+      <div class="big"><span class="pulse"></span>${on ? "ON DUTY" : "OFF DUTY"}</div>
+      <div class="lbl">${on ? "เข้าปฏิบัติงานแล้ว" : "ยังไม่เข้าปฏิบัติงาน"}</div>
+      <div class="since">${p.status_at ? (on ? "เข้างานเมื่อ " : "ออกงานเมื่อ ") + dt(p.status_at) : "ยังไม่มีการรายงานในกะนี้"}</div>
+    </div>
+    <button class="tick ${on ? "on" : ""}" id="toggle" role="checkbox" aria-checked="${on}" ${busy ? "disabled" : ""}>
+      <span class="box">${on ? "✓" : ""}</span>
+      <span>${on ? "<b>เข้าปฏิบัติงานแล้ว</b><small>แตะอีกครั้งเพื่อเอาติกออก (OFF DUTY)</small>" : "<b>ติกเพื่อเข้าปฏิบัติงาน</b><small>แตะช่องนี้เมื่อถึงพื้นที่ " + esc(pointName(p.point_id)) + " แล้ว</small>"}</span>
+    </button>
+    <div style="text-align:center;margin-top:14px"><button class="link" id="switch">ไม่ใช่ชื่อนี้? เปลี่ยนผู้ใช้</button></div>`;
+  $("#toggle").onclick = async () => {
+    if (on && !confirm("เอาติกออก = OFF DUTY ออกจากการปฏิบัติงาน\nยืนยัน?")) return;
+    busy = true; renderDuty(p);
+    try { await DB.setDuty(p.id, !on); toast(on ? "บันทึก OFF DUTY แล้ว" : "✓ ติกเข้าปฏิบัติงานแล้ว"); if (navigator.vibrate) navigator.vibrate(80); }
+    catch (e) { alert("บันทึกไม่สำเร็จ: " + e.message); }
+    busy = false; refresh();
+  };
+  $("#switch").onclick = () => { me = null; ls.set("duty_me", null); $("#pickInput").value = ""; render(); };
+}
+
+function renderAll(p) {
+  const tot = D.personnel.length, on = D.personnel.filter((x) => x.on_duty).length;
+  const groups = D.points.map((pt) => ({ pt, ppl: D.personnel.filter((x) => x.point_id === pt.id) }));
+  const none = D.personnel.filter((x) => !D.points.some((pt) => pt.id === x.point_id));
+  if (none.length) groups.push({ pt: { name: "ไม่ระบุจุด" }, ppl: none });
+  const q = $("#allInput").value.trim().toLowerCase();
+  $("#allSum").innerHTML = `
+    <div class="sum">
+      <div><b>${tot}</b><span>ทั้งหมด</span></div>
+      <div class="g"><b>${on}</b><span>🟢 เข้าปฏิบัติงาน</span></div>
+      <div class="r"><b>${tot - on}</b><span>🔴 ยังไม่เข้า</span></div>
+    </div>`;
+  $("#allList").innerHTML = groups.map((g) => ({ ...g, show: g.ppl.filter((x) => matchQ(x, q) || (q && g.pt.name.toLowerCase().includes(q))) })).filter((g) => g.show.length).map((g) => `
+      <div class="card ptbox">
+        <h3>📍 ${esc(g.pt.name)} <span>${g.ppl.filter((x) => x.on_duty).length}/${g.ppl.length}</span></h3>
+        ${g.show.map((x) => `<div class="row ${x.id === p.id ? "me" : ""}"><span class="dot ${x.on_duty ? "on" : "off"}"></span>${avatar(x, 34)}<span class="nm">${esc(x.rank)} ${esc(x.name)}${x.id === p.id ? " (ท่าน)" : ""} ${badges(x)}</span><small>${x.on_duty ? tm(x.status_at) : ""}</small></div>`).join("")}
+      </div>`).join("") || '<div class="empty">ไม่พบชื่อ</div>';
+}
+
+function renderMsg(p) {
+  const mine = new Map(D.acks.filter((a) => a.personnel_id === p.id).map((a) => [a.message_id, a]));
+  const unread = D.messages.filter((m) => !mine.has(m.id)).length;
+  $("#nb").hidden = !unread; $("#nb").textContent = unread;
+  const box = $("#msgList");
+  const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80;
+  box.innerHTML = D.messages.length ? D.messages.map((m) => `
+    <div class="msg ${m.urgent ? "urgent" : ""}">
+      <div class="hd"><b>${esc(m.sender)}</b>${m.urgent ? '<span class="tag">ด่วน</span>' : ""}<span>${dt(m.created_at)}</span></div>
+      <div class="body">${esc(m.body)}</div>
+      <div class="ft">${mine.has(m.id) ? `<span class="acked">✓ รับทราบแล้ว ${tm(mine.get(m.id).created_at)}</span>` : `<button class="ackbtn" data-id="${m.id}">รับทราบ</button>`}</div>
+    </div>`).join("") : '<div class="empty">ยังไม่มีคำสั่งจาก กอร.</div>';
+  if (tab === "msg" && atBottom) window.scrollTo(0, document.body.scrollHeight);
+}
+$("#msgList").addEventListener("click", async (e) => {
+  const b = e.target.closest(".ackbtn"); if (!b) return;
+  b.disabled = true;
+  try { await DB.ack(b.dataset.id, me); } catch (er) { alert("ส่งไม่สำเร็จ: " + er.message); }
+  refresh();
+});
+
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => {
+  tab = b.dataset.t; ls.set("duty_tab", tab); render();
+  window.scrollTo(0, tab === "msg" ? document.body.scrollHeight : 0);
+});
+
+refresh();
+</script>
+</body>
+</html>

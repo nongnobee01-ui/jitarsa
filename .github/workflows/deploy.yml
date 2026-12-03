@@ -1,0 +1,48 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ใส่ค่า Supabase จาก Secrets ลง config.js
+        env:
+          SB_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SB_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          mkdir -p dist
+          rsync -a --exclude .git --exclude .github --exclude '*.sql' --exclude '*.csv' --exclude README.md ./ dist/
+          if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
+            python3 - <<'PY'
+          import os, json
+          p = "dist/config.js"; s = open(p, encoding="utf-8").read()
+          s = s.replace('SUPABASE_URL: ""', 'SUPABASE_URL: ' + json.dumps(os.environ["SB_URL"]))
+          s = s.replace('SUPABASE_ANON_KEY: ""', 'SUPABASE_ANON_KEY: ' + json.dumps(os.environ["SB_KEY"]))
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+            echo "ใช้ Supabase แล้ว"
+          else
+            echo "ยังไม่ตั้ง Secrets — เว็บจะทำงานโหมดทดลอง"
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
