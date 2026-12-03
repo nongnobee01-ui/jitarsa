@@ -168,7 +168,18 @@
   .klbl{font-size:12px;font-weight:800;color:var(--mute);margin-top:8px}
   .klbl.bad{color:var(--red)} .klbl.good{color:var(--green)}
   .kn{color:#3d4235}
-  .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none}
+  /* หน้าต่างคำสั่งค้างไว้ */
+  #pin{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:6;max-width:544px;margin:0 auto;background:#fff;border:2px solid var(--olive);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);overflow:hidden}
+  #pin[hidden]{display:none}
+  #pin.urgent{border-color:var(--red)}
+  #pin .ph{display:flex;align-items:center;gap:8px;background:var(--olive);color:#fff;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer}
+  #pin.urgent .ph{background:var(--red)}
+  #pin .ph .grow{flex:1}
+  #pin .pb{padding:8px 12px 10px;font-size:15px;white-space:pre-wrap;word-break:break-word;max-height:30vh;overflow:auto}
+  #pin .pf{display:flex;justify-content:space-between;align-items:center;padding:0 12px 10px;gap:8px;font-size:12px;color:var(--mute)}
+  #pin.min .pb,#pin.min .pf{display:none}
+  #pin .more{background:none;border:0;color:var(--olive);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
+  .toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none}
   .toast.show{opacity:.92}
 </style>
 </head>
@@ -212,6 +223,7 @@
   <section class="pane" id="s-msg" hidden><div id="msgList"></div></section>
 </main>
 
+<div id="pin" hidden></div>
 <nav id="tabs" hidden>
   <button data-t="duty"><span class="ic">✅</span>เข้างาน</button>
   <button data-t="all"><span class="ic">👥</span>ภาพรวม</button>
@@ -261,9 +273,9 @@ function render() {
   $("#tabs").hidden = !p;
   document.querySelectorAll(".pane").forEach((s) => (s.hidden = !p || s.id !== "s-" + tab));
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("act", b.dataset.t === tab));
-  if (!p) { $("#who").textContent = "กรุณาเลือกชื่อ"; renderPick(); return; }
+  if (!p) { $("#who").textContent = "กรุณาเลือกชื่อ"; $("#pin").hidden = true; renderPick(); return; }
   $("#who").textContent = `${p.rank} ${p.name} • ${pointName(p.point_id)}`;
-  renderDuty(p); renderAll(p); renderMsg(p);
+  renderDuty(p); renderAll(p); renderMsg(p); renderPin(p);
 }
 
 function renderPick() {
@@ -399,6 +411,29 @@ function renderKnow() {
 }
 $("#knowInput").addEventListener("input", renderKnow);
 renderKnow();
+
+let pinMin = ls.get("duty_pin_min") === "1";
+function renderPin(p) {
+  const el = $("#pin");
+  if (!p || tab === "msg" || !D.messages.length) { el.hidden = true; $("main").style.paddingBottom = ""; return; }
+  const acked = new Set(D.acks.filter((a) => a.personnel_id === p.id).map((a) => a.message_id));
+  const unread = D.messages.filter((m) => !acked.has(m.id));
+  const m = unread[unread.length - 1] || D.messages[D.messages.length - 1];
+  el.hidden = false;
+  el.className = (m.urgent ? "urgent " : "") + (pinMin ? "min" : "");
+  el.innerHTML = `<div class="ph" id="pinHead"><span>📢 ${m.urgent ? "คำสั่งด่วน" : "คำสั่งล่าสุด"}</span><span class="grow">• ${esc(m.sender)} ${tm(m.created_at)}</span>
+      ${unread.length > 1 ? `<span>ยังไม่รับทราบ ${unread.length}</span>` : ""}<span>${pinMin ? "▴ เปิด" : "▾ ย่อ"}</span></div>
+    <div class="pb">${esc(m.body)}</div>
+    <div class="pf"><button class="more" id="pinAll">ดูคำสั่งทั้งหมด</button>
+      ${acked.has(m.id) ? '<span class="acked">✓ รับทราบแล้ว</span>' : `<button class="ackbtn" data-pinack="${m.id}">รับทราบ</button>`}</div>`;
+  // เว้นที่ด้านล่างไม่ให้บังเนื้อหา
+  requestAnimationFrame(() => { $("main").style.paddingBottom = (el.offsetHeight + 100) + "px"; });
+}
+$("#pin").addEventListener("click", async (e) => {
+  if (e.target.closest("[data-pinack]")) { const b = e.target.closest("[data-pinack]"); b.disabled = true; try { await DB.ack(b.dataset.pinack, me); } catch (er) { alert("ส่งไม่สำเร็จ: " + er.message); } refresh(); return; }
+  if (e.target.closest("#pinAll")) { tab = "msg"; ls.set("duty_tab", tab); render(); window.scrollTo(0, document.body.scrollHeight); return; }
+  if (e.target.closest("#pinHead")) { pinMin = !pinMin; ls.set("duty_pin_min", pinMin ? "1" : "0"); renderPin(meP()); }
+});
 
 function renderMsg(p) {
   const mine = new Map(D.acks.filter((a) => a.personnel_id === p.id).map((a) => [a.message_id, a]));
