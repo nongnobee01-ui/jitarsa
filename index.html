@@ -323,7 +323,7 @@ $("#notifBox").addEventListener("click", async (e) => {
 });
 // Web Push: ลงทะเบียนเครื่องนี้ให้รับแจ้งเตือนแม้ปิดแอป
 function b64ToU8(b64) { const p = "=".repeat((4 - (b64.length % 4)) % 4); const s = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, (c) => c.charCodeAt(0)); }
-let pushDone = false, pushBusy = false, pushErr = "", pushEndpoint = "";
+let pushDone = false, pushBusy = false, pushErr = "", pushEndpoint = "", psNote = "";
 async function ensurePush(force) {
   if ((pushDone && !force) || pushBusy || !DB.live || !("PushManager" in window) || !("serviceWorker" in navigator)) return renderPushStat();
   if (!("Notification" in window) || Notification.permission !== "granted") return renderPushStat();
@@ -361,16 +361,17 @@ function renderPushStat() {
       ${hasN && perm !== "granted" && perm !== "denied" ? '<button class="ackbtn" id="psOn">เปิดการแจ้งเตือน</button>' : ""}
       ${perm === "granted" ? '<button class="ackbtn" id="psRe">ลงทะเบียนใหม่</button>' : ""}
       ${pushDone ? '<button class="ackbtn" id="psTest" style="background:var(--green)">ส่งแจ้งเตือนทดสอบมาเครื่องนี้</button>' : ""}
-    </div><div id="psMsg" style="font-size:13px;margin-top:6px;color:var(--mute)"></div>`;
+    </div><div id="psMsg" style="font-size:14px;margin-top:8px;font-weight:600">${psNote}</div>`;
 }
 document.addEventListener("click", async (e) => {
   const id = e.target && e.target.id;
   if (id === "psOn") { unlockAudio(); await Notification.requestPermission(); pushDone = false; ensurePush(true); renderNotifBox(); }
   if (id === "psRe") { pushDone = false; try { const r = await navigator.serviceWorker.ready; const s = await r.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (_) {} ensurePush(true); }
   if (id === "psTest") {
-    $("#psMsg").textContent = "กำลังส่ง… ลองกดปุ่มโฮมออกจากแอปเพื่อดูว่าเด้งไหม";
-    try { await DB.fn("test", { endpoint: pushEndpoint }); $("#psMsg").textContent = "✅ ส่งแล้ว ควรเด้งภายในไม่กี่วินาที"; }
-    catch (er) { $("#psMsg").textContent = "❌ " + er.message; }
+    psNote = "⏳ กำลังส่ง… (อย่าเพิ่งออกจากแอป)"; renderPushStat();
+    try { await DB.fn("test", { endpoint: pushEndpoint }); psNote = "✅ ระบบส่งถึง Apple/Google แล้ว เวลา " + new Date().toLocaleTimeString("th-TH") + " — ถ้าไม่เห็นแจ้งเตือน ให้ดูที่ศูนย์การแจ้งเตือน (ปัดลงจากขอบบน)"; }
+    catch (er) { psNote = "❌ " + er.message; }
+    renderPushStat();
   }
 });
 
