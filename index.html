@@ -179,6 +179,12 @@
   #pin .pf{display:flex;justify-content:space-between;align-items:center;padding:0 12px 10px;gap:8px;font-size:12px;color:var(--mute)}
   #pin.min .pb,#pin.min .pf{display:none}
   #pin .more{background:none;border:0;color:var(--olive);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
+  #notifBox{background:#fffbe6;border:2px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:12px;display:flex;gap:10px;align-items:center}
+  #notifBox[hidden]{display:none}
+  #notifBox .tx{flex:1;font-size:14px}
+  #notifBox .tx small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+  #notifBox button{border:0;background:var(--olive);color:#fff;border-radius:10px;padding:10px 12px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
+  #notifBox .x{background:none;color:var(--mute);padding:4px 6px;font-weight:400}
   .toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none}
   .toast.show{opacity:.92}
 </style>
@@ -195,6 +201,7 @@
 <div id="err" hidden></div>
 
 <main>
+  <div id="notifBox" hidden></div>
   <section id="pick" hidden>
     <div class="hero">
       <img src="img/logo.png" alt="">
@@ -258,16 +265,81 @@ async function refresh() {
 }
 DB.subscribe(refresh);
 
+// ---------- แจ้งเตือน ----------
+let swReg = null, audioCtx = null;
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then((r) => (swReg = r)).catch(() => {});
+  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "open-msg") openMsgTab(); });
+}
+function openMsgTab() { tab = "msg"; ls.set("duty_tab", tab); render(); window.scrollTo(0, document.body.scrollHeight); }
+if (location.hash === "#msg") { tab = "msg"; }
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function unlockAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {} }
+document.addEventListener("pointerdown", unlockAudio, { once: true });
+function beep(urgent) {
+  try {
+    if (!audioCtx) return; const t = audioCtx.currentTime;
+    (urgent ? [0, 0.25, 0.5] : [0, 0.18]).forEach((d, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = urgent ? 980 : (i ? 1046 : 784); o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.4, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2);
+      o.start(t + d); o.stop(t + d + 0.22);
+    });
+  } catch (e) {}
+}
+async function showNotif(m) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const title = (m.urgent ? "🚨 คำสั่งด่วน" : "📢 คำสั่งใหม่") + " จาก " + m.sender;
+  const opt = { body: m.body, icon: "img/icon-192.png", badge: "img/favicon-32.png", tag: "cmd-" + m.id, renotify: true,
+    requireInteraction: !!m.urgent, vibrate: m.urgent ? [300, 100, 300, 100, 300] : [200], data: { url: "./index.html#msg" } };
+  try { const r = swReg || (await navigator.serviceWorker.ready); await r.showNotification(title, opt); }
+  catch (e) { try { const n = new Notification(title, opt); n.onclick = () => { window.focus(); openMsgTab(); }; } catch (_) {} }
+}
+function renderNotifBox() {
+  const box = $("#notifBox");
+  const supported = "Notification" in window;
+  if (ls.get("duty_notif_hide") === "1" || (supported && Notification.permission === "granted")) { box.hidden = true; return; }
+  box.hidden = false;
+  if (isIOS && !isStandalone) {
+    box.innerHTML = `<div class="tx">🔔 <b>ให้ iPhone เด้งเตือนคำสั่ง</b><small>กดปุ่มแชร์ <b>⬆︎</b> ของ Safari → "เพิ่มไปยังหน้าจอโฮม" แล้วเปิดแอปจากไอคอน ศอญ. จากนั้นกดเปิดการแจ้งเตือน</small></div><button class="x" id="nfHide">✕</button>`;
+  } else if (!supported) {
+    box.innerHTML = `<div class="tx">🔔 เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน<small>แนะนำเปิดด้วย Chrome (Android) หรือ Safari (iPhone)</small></div><button class="x" id="nfHide">✕</button>`;
+  } else if (Notification.permission === "denied") {
+    box.innerHTML = `<div class="tx">🔕 การแจ้งเตือนถูกปิดไว้<small>เปิดได้ที่ ตั้งค่าเบราว์เซอร์ → การตั้งค่าเว็บไซต์ → การแจ้งเตือน → อนุญาต</small></div><button class="x" id="nfHide">✕</button>`;
+  } else {
+    box.innerHTML = `<div class="tx">🔔 <b>เปิดการแจ้งเตือน</b><small>ให้มือถือเด้งเตือนเมื่อ กอร. ส่งคำสั่ง</small></div><button id="nfOn">เปิด</button><button class="x" id="nfHide">✕</button>`;
+  }
+}
+$("#notifBox").addEventListener("click", async (e) => {
+  if (e.target.id === "nfHide") { ls.set("duty_notif_hide", "1"); renderNotifBox(); return; }
+  if (e.target.id === "nfOn") {
+    unlockAudio();
+    const r = await Notification.requestPermission();
+    if (r === "granted") { toast("เปิดการแจ้งเตือนแล้ว 🔔"); showNotif({ id: "test", sender: "ระบบ", body: "ทดสอบ: การแจ้งเตือนทำงานแล้ว", urgent: false }); }
+    renderNotifBox();
+  }
+});
+function setBadge() {
+  const p = meP(); if (!p) return;
+  const acked = new Set(D.acks.filter((a) => a.personnel_id === p.id).map((a) => a.message_id));
+  const n = D.messages.filter((m) => !acked.has(m.id)).length;
+  document.title = (n ? `(${n}) ` : "") + "รายงานเข้าปฏิบัติงาน — จิตอาสาบรรยาย ศอญ.";
+  try { n ? navigator.setAppBadge && navigator.setAppBadge(n) : navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) {}
+}
+
 function notifyNew() {
-  const p = meP();
   D.messages.forEach((m) => {
     if (!firstLoad && !knownMsg.has(m.id)) {
       toast((m.urgent ? "🚨 คำสั่งด่วน: " : "📢 คำสั่งใหม่: ") + m.body.slice(0, 40));
       if (navigator.vibrate) navigator.vibrate(m.urgent ? [300, 100, 300, 100, 300] : 200);
+      beep(m.urgent);
+      if (document.hidden || !document.hasFocus()) showNotif(m);
     }
     knownMsg.add(m.id);
   });
   firstLoad = false;
+  setBadge();
 }
 
 function render() {
@@ -281,7 +353,7 @@ function render() {
   const u = p || NOBODY;
   $("#who").textContent = p ? `${p.rank} ${p.name} • ${pointName(p.point_id)}` : "ยังไม่ได้เลือกชื่อ";
   if (showPick) renderPick(); else if (p) renderDuty(p);
-  renderAll(u); renderMsg(u); renderPin(u);
+  renderAll(u); renderMsg(u); renderPin(u); renderNotifBox();
 }
 
 function renderPick() {
