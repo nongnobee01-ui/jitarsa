@@ -19,6 +19,7 @@
 <script src="config.js"></script>
 <script src="seed-data.js"></script>
 <script src="db.js"></script>
+<script src="maps.js"></script>
 <style>
   :root{--olive:#0b4aa8;--olive2:#0b4aa8;--gold:#f5c400;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#eef0e8;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#dfe2d6}
   *{box-sizing:border-box}
@@ -102,6 +103,29 @@
   .pctc{display:flex;align-items:center;gap:6px}
   .pctc .mbar{flex:1;min-width:60px}
   @media (max-width:900px){.zones{grid-template-columns:repeat(3,1fr)}}
+  .faces{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px;min-height:24px;align-items:center}
+  .faces .av{box-shadow:0 0 0 2px #fff}
+  .faces .more{font-size:11px;color:var(--mute);margin-left:4px}
+  .faces .none{font-size:11px;color:var(--mute)}
+  td.fc .faces{margin:0;justify-content:flex-start}
+  .mtabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+  .mtabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;font:inherit;cursor:pointer}
+  .mtabs button.act{background:var(--olive);color:#fff;border-color:var(--olive)}
+  .mwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#222}
+  .mwrap img{display:block;width:100%;height:auto}
+  .pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;border-radius:16px;padding:2px 7px 2px 3px;font-size:12px;font-weight:800;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;border:2px solid #fff;z-index:2}
+  .pin.full{background:var(--green)} .pin.part{background:#d97706} .pin.zero{background:var(--red)}
+  .pin .av{box-shadow:0 0 0 1px #fff;margin-left:-6px}
+  .pin .av:first-of-type{margin-left:0}
+  .pin .lb{padding-left:4px}
+  .pop{position:absolute;z-index:5;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);padding:10px;width:270px;max-height:320px;overflow:auto;font-size:13px}
+  .pop h5{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between}
+  .pop .pr{display:flex;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--line)}
+  .pop .pr .d{width:9px;height:9px;border-radius:50%;flex:none}
+  .pop .pr.on .d{background:var(--green)} .pop .pr.off .d{background:var(--red)}
+  .pop .pr small{margin-left:auto;color:var(--mute)}
+  .dlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .dlist .pin{position:static;transform:none}
   /* แชท */
   .chat{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:460px;position:sticky;top:70px}
   .chat h3{margin:0;padding:12px 14px;border-bottom:1px solid var(--line);font-size:16px;display:flex;justify-content:space-between}
@@ -178,7 +202,7 @@
     <div id="zones" class="zones"></div>
     <div id="feed" class="feed"></div>
     <div class="toolbar">
-      <span class="seg"><button class="vbtn act" data-v="table">📊 ตารางสรุป</button><button class="vbtn" data-v="cards">🗂 การ์ดรายพื้นที่</button></span>
+      <span class="seg"><button class="vbtn act" data-v="table">📊 ตารางสรุป</button><button class="vbtn" data-v="map">🗺 แผนที่</button><button class="vbtn" data-v="cards">🗂 การ์ดรายพื้นที่</button></span>
       <button class="chipbtn act" data-f="all">ทั้งหมด</button>
       <button class="chipbtn" data-f="off">เฉพาะยังไม่เข้า 🔴</button>
       <button class="chipbtn" data-f="on">เฉพาะเข้าแล้ว 🟢</button>
@@ -187,6 +211,12 @@
       <span class="legend"><span><i style="background:var(--green)"></i>เข้าปฏิบัติงานแล้ว</span><span><i style="background:var(--red)"></i>ยังไม่เข้าปฏิบัติงาน</span></span>
     </div>
     <div id="table"></div>
+    <div id="mapv" hidden>
+      <div class="mtabs" id="mtabs"></div>
+      <div class="mwrap" id="mwrap"><img id="mimg" alt="แผนที่พื้นที่รับเสด็จฯ"><div id="mpins"></div></div>
+      <div id="mextra"></div>
+      <div class="hint" style="margin-top:6px">ภาพแผนที่จากผังพื้นที่รับเสด็จฯ ที่ได้รับ • ป้ายบนแผนที่: เขียว = ครบ, เหลือง = เข้าบางส่วน, แดง = ยังไม่มีใครเข้า • แตะป้ายเพื่อดูรายชื่อ</div>
+    </div>
     <div id="grid" hidden></div>
   </section>
 
@@ -242,10 +272,10 @@ $("#demoBox").hidden = DB.live;
 $("#sender").value = ls.get("cmd_sender") || "จนท.สื่อสาร";
 
 // ---------- รหัสเข้า ----------
-if (cfg.COMMAND_PIN && sessionStorage.getItem("cmd_ok") !== "1") { $("#pin").hidden = false; setTimeout(() => $("#pinInput").focus(), 50); }
+if (cfg.COMMAND_PIN && ls.get("cmd_ok") !== String(cfg.COMMAND_PIN)) { $("#pin").hidden = false; setTimeout(() => $("#pinInput").focus(), 50); }
 $("#pinForm").onsubmit = (e) => {
   e.preventDefault();
-  if ($("#pinInput").value === String(cfg.COMMAND_PIN)) { sessionStorage.setItem("cmd_ok", "1"); $("#pin").hidden = true; }
+  if ($("#pinInput").value === String(cfg.COMMAND_PIN)) { ls.set("cmd_ok", String(cfg.COMMAND_PIN)); $("#pin").hidden = true; }
   else { $("#pinInput").value = ""; alert("รหัสไม่ถูกต้อง"); }
 };
 
@@ -282,11 +312,49 @@ function allGroups() {
   if (none.length) g.push({ pt: { id: "_", name: "ไม่ระบุจุด" }, ppl: none });
   return g;
 }
+function faces(ppl, max, size) {
+  const on = ppl.filter((p) => p.on_duty).sort((a, b) => (a.status_at < b.status_at ? 1 : -1));
+  if (!on.length) return `<div class="faces"><span class="none">${size >= 26 ? "—" : "ยังไม่มีคนเข้า"}</span></div>`;
+  return `<div class="faces" title="${esc(on.map((p) => p.rank + p.name).join(", "))}">${on.slice(0, max).map((p) => avatar(p, size)).join("")}${on.length > max ? `<span class="more">+${on.length - max}</span>` : ""}</div>`;
+}
+let mapKey = "overview", popZone = null;
+function renderMap() {
+  const M = window.MAPS || {}; if (!M.overview) { $("#mapv").innerHTML = '<div class="empty">ไม่มีไฟล์แผนที่</div>'; return; }
+  const labels = { overview: "ภาพรวม A–B–C", A: "โซน A", B: "โซน B", C: "โซน C" };
+  $("#mtabs").innerHTML = Object.keys(M).map((k) => `<button data-mk="${k}" class="${k === mapKey ? "act" : ""}">${labels[k] || k}</button>`).join("");
+  const m = M[mapKey];
+  if ($("#mimg").getAttribute("src") !== m.img) $("#mimg").src = m.img;
+  const byName = Object.fromEntries(allGroups().map((g) => [g.pt.name, g.ppl]));
+  const big = mapKey !== "overview";
+  const pin = (z, style) => {
+    const ppl = byName[z] || [], o = ppl.filter((p) => p.on_duty), cls = !ppl.length ? "zero" : o.length === ppl.length ? "full" : o.length ? "part" : "zero";
+    const fs = o.slice(0, big ? 4 : 2).map((p) => avatar(p, big ? 26 : 20)).join("");
+    return `<div class="pin ${cls}" data-pz="${esc(z)}" style="${style}">${fs}<span class="lb">${esc(z)} ${o.length}/${ppl.length}</span></div>`;
+  };
+  $("#mpins").innerHTML = Object.entries(m.pts).map(([z, [x, y]]) => pin(z, `left:${x}%;top:${y}%`)).join("") + (popZone && m.pts[popZone] ? popup(popZone, m.pts[popZone]) : "");
+  const onMap = new Set(Object.values(M).flatMap((v) => Object.keys(v.pts)));
+  const rest = Object.keys(byName).filter((z) => !onMap.has(z));
+  $("#mextra").innerHTML = rest.length ? `<h3 style="margin:12px 0 0;font-size:15px">พื้นที่ที่ไม่มีในแผนที่ (${rest.length})</h3><div class="dlist">${rest.map((z) => pin(z, "")).join("")}</div>${popZone && rest.includes(popZone) ? popup(popZone, null) : ""}` : "";
+}
+function popup(z, xy) {
+  const ppl = (allGroups().find((g) => g.pt.name === z) || { ppl: [] }).ppl.slice().sort((a, b) => (a.on_duty === b.on_duty ? 0 : a.on_duty ? -1 : 1));
+  const o = ppl.filter((p) => p.on_duty).length;
+  const pos = xy ? `left:min(calc(${xy[0]}% + 14px), calc(100% - 280px));top:min(calc(${xy[1]}% + 14px), calc(100% - 330px))` : "position:relative;margin-top:8px";
+  return `<div class="pop" style="${pos}"><h5><span>📍 ${esc(z)}</span><span><span class="g">${o}</span>/${ppl.length} ✕</span></h5>${ppl.map((p) =>
+    `<div class="pr ${p.on_duty ? "on" : "off"}"><span class="d"></span>${avatar(p, 28)}<span>${esc(p.rank)} ${esc(p.name)}</span><small>${p.on_duty ? "เข้า " + tm(p.status_at) : "ยังไม่เข้า"}</small></div>`).join("")}</div>`;
+}
+$("#mapv").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-mk]"); if (t) { mapKey = t.dataset.mk; popZone = null; renderMap(); return; }
+  const p = e.target.closest("[data-pz]"); if (p) { popZone = popZone === p.dataset.pz ? null : p.dataset.pz; renderMap(); return; }
+  if (e.target.closest(".pop")) { popZone = null; renderMap(); return; }
+  popZone = null; renderMap();
+});
+
 function renderZones() {
   const groups = allGroups(), zones = [...new Set(groups.map((g) => zoneOf(g.pt)))];
   const card = (z, ppl, label) => { const o = ppl.filter((p) => p.on_duty).length;
     return `<button class="zc ${block === z ? "act" : ""}" data-zone="${esc(z)}"><b>${label}</b>
-      <div class="n"><span>ยอด <i>${ppl.length}</i></span><span class="g">แล้ว <i>${o}</i></span><span class="r">ยัง <i>${ppl.length - o}</i></span></div>${mbar(o, ppl.length)}</button>`; };
+      <div class="n"><span>ยอด <i>${ppl.length}</i></span><span class="g">แล้ว <i>${o}</i></span><span class="r">ยัง <i>${ppl.length - o}</i></span></div>${mbar(o, ppl.length)}${faces(ppl, 9, 24)}</button>`; };
   $("#zones").innerHTML = card("", D.personnel, "ทุกโซน") + zones.map((z) => card(z, groups.filter((g) => zoneOf(g.pt) === z).flatMap((g) => g.ppl), "โซน " + esc(z))).join("");
 }
 $("#zones").addEventListener("click", (e) => { const b = e.target.closest("[data-zone]"); if (!b) return; block = b.dataset.zone; renderZones(); renderBoard(); });
@@ -297,8 +365,8 @@ function renderFeed() {
 }
 function renderBoard() {
   document.querySelectorAll(".vbtn").forEach((b) => b.classList.toggle("act", b.dataset.v === view));
-  $("#table").hidden = view !== "table"; $("#grid").hidden = view !== "cards";
-  if (view === "table") renderTable(); else renderGrid();
+  $("#table").hidden = view !== "table"; $("#grid").hidden = view !== "cards"; $("#mapv").hidden = view !== "map";
+  if (view === "table") renderTable(); else if (view === "map") renderMap(); else renderGrid();
 }
 document.querySelectorAll(".vbtn").forEach((b) => b.onclick = () => { view = b.dataset.v; ls.set("cmd_view", view); renderBoard(); });
 function renderTable() {
@@ -316,17 +384,18 @@ function renderTable() {
     const z = zoneOf(g.pt);
     if (z !== curZ) {
       curZ = z; const zp = groups.filter((x) => zoneOf(x.pt) === z).flatMap((x) => x.ppl), zo = zp.filter((p) => p.on_duty).length;
-      rows += `<tr class="zh"><td>โซน ${esc(z)}</td><td>${zp.length}</td><td class="g">${zo}</td><td class="r">${zp.length - zo}</td><td>${pc(zo, zp.length)}%</td><td></td></tr>`;
+      rows += `<tr class="zh"><td>โซน ${esc(z)}</td><td>${zp.length}</td><td class="g">${zo}</td><td class="r">${zp.length - zo}</td><td>${pc(zo, zp.length)}%</td><td></td><td></td></tr>`;
     }
     const o = g.ppl.filter((p) => p.on_duty).length, miss = g.ppl.filter((p) => !p.on_duty);
     T[0] += g.ppl.length; T[1] += o;
     rows += `<tr class="${g.ppl.length && o === g.ppl.length ? "full" : ""}" data-pt="${esc(g.pt.name)}">
       <td><b>${esc(g.pt.name)}</b></td><td>${g.ppl.length}</td><td class="g"><b>${o}</b></td><td class="r"><b>${g.ppl.length - o}</b></td>
       <td><div class="pctc">${mbar(o, g.ppl.length)}<span>${pc(o, g.ppl.length)}%</span></div></td>
+      <td class="fc">${faces(g.ppl, 8, 26)}</td>
       <td class="miss">${miss.length ? miss.map((p) => esc(p.rank + p.name)).join(", ") : '<span class="g">✓ ครบทุกคน</span>'}</td></tr>`;
   }
-  rows += `<tr class="tot"><td>รวม${block ? " โซน " + esc(block) : "ทั้งหมด"}</td><td>${T[0]}</td><td class="g">${T[1]}</td><td class="r">${T[0] - T[1]}</td><td>${pc(T[1], T[0])}%</td><td></td></tr>`;
-  $("#table").innerHTML = `<div class="stable"><table><thead><tr><th>พื้นที่</th><th>ยอด</th><th>ปฏิบัติแล้ว</th><th>ยังไม่ปฏิบัติ</th><th style="width:150px">ความคืบหน้า</th><th>รายชื่อที่ยังไม่ปฏิบัติ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  rows += `<tr class="tot"><td>รวม${block ? " โซน " + esc(block) : "ทั้งหมด"}</td><td>${T[0]}</td><td class="g">${T[1]}</td><td class="r">${T[0] - T[1]}</td><td>${pc(T[1], T[0])}%</td><td></td><td></td></tr>`;
+  $("#table").innerHTML = `<div class="stable"><table><thead><tr><th>พื้นที่</th><th>ยอด</th><th>ปฏิบัติแล้ว</th><th>ยังไม่ปฏิบัติ</th><th style="width:130px">ความคืบหน้า</th><th>เข้าแล้ว (หน้า)</th><th>รายชื่อที่ยังไม่ปฏิบัติ</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   prevOn = new Map(D.personnel.map((p) => [p.id, p.on_duty])); firstLoad = false;
 }
 $("#table").addEventListener("click", (e) => { const r = e.target.closest("tr[data-pt]"); if (!r) return; $("#search").value = r.dataset.pt; view = "cards"; ls.set("cmd_view", view); renderBoard(); });
