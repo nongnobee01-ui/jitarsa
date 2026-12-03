@@ -82,6 +82,12 @@
   .mbar i{display:block;height:100%;background:var(--green)}
   .feed{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:10px;display:flex;gap:10px;align-items:center;overflow-x:auto;white-space:nowrap;font-size:13px}
   .feed>b{flex:none;color:var(--olive)}
+  .feed{overflow:hidden!important}
+  .wrap>section{min-width:0}
+  .fchips{flex:1;min-width:0;display:flex;gap:8px;overflow:hidden;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .fi{flex:none}
+  .f10{flex:none;background:var(--green);color:#fff;border-radius:12px;padding:2px 8px;font-weight:800;font-size:12px}
+  .fall{flex:none;border:1px solid var(--olive);background:#fff;color:var(--olive);border-radius:16px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
   .fi{display:inline-flex;align-items:center;gap:6px;background:var(--green-bg);border-radius:20px;padding:3px 10px 3px 3px}
   .fi.out{background:var(--red-bg)}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff}
@@ -253,6 +259,11 @@
   </div>
 </dialog>
 
+<dialog id="feedDlg" style="width:min(560px,94vw)">
+  <div class="dh"><b>⏱ ความเคลื่อนไหวทั้งหมด <small id="feedCount" style="font-weight:400;opacity:.8"></small></b><button onclick="document.getElementById('feedDlg').close()">×</button></div>
+  <div style="padding:12px 16px"><input id="feedQ" placeholder="ค้นหาชื่อ / พื้นที่" style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px" oninput="renderFeedDlg()"></div>
+  <div id="feedList" style="padding:0 16px 16px;max-height:65vh;overflow:auto"></div>
+</dialog>
 <dialog id="ackDlg">
   <div class="dh"><b id="ackTitle">การรับทราบ</b><button onclick="document.getElementById('ackDlg').close()">×</button></div>
   <div class="db" id="ackBody"></div>
@@ -360,10 +371,25 @@ function renderZones() {
 }
 $("#zones").addEventListener("click", (e) => { const b = e.target.closest("[data-zone]"); if (!b) return; block = b.dataset.zone; renderZones(); renderBoard(); });
 function renderFeed() {
-  const recent = D.personnel.filter((p) => p.status_at).sort((a, b) => (a.status_at < b.status_at ? 1 : -1)).slice(0, 12);
-  $("#feed").innerHTML = `<b>⏱ ความเคลื่อนไหวล่าสุด</b>` + (recent.length ? recent.map((p) =>
-    `<span class="fi ${p.on_duty ? "" : "out"}">${avatar(p, 24)}${esc(p.rank)}${esc(p.name.split(" ")[0])} • ${esc(pointName(p.point_id))} • ${p.on_duty ? "เข้า" : "ออก"} ${tm(p.status_at)}</span>`).join("") : '<span style="color:var(--mute)">ยังไม่มีใครติกเข้าปฏิบัติงาน</span>');
+  const all = D.personnel.filter((p) => p.status_at).sort((a, b) => (a.status_at < b.status_at ? 1 : -1));
+  const t10 = Date.now() - 10 * 60000, last10 = all.filter((p) => p.on_duty && new Date(p.status_at).getTime() >= t10).length;
+  $("#feed").innerHTML = `<b>⏱ ล่าสุด</b>
+    <div class="fchips">${all.length ? all.slice(0, 6).map((p) =>
+      `<span class="fi ${p.on_duty ? "" : "out"}">${avatar(p, 24)}${esc(p.name.split(" ")[0])} • ${esc(pointName(p.point_id))} • ${tm(p.status_at).replace(" น.", "")}</span>`).join("") : '<span style="color:var(--mute)">ยังไม่มีใครติกเข้าปฏิบัติงาน</span>'}</div>
+    ${last10 ? `<span class="f10" title="จำนวนที่ติกเข้าในช่วง 10 นาทีล่าสุด">+${last10} ใน 10 นาที</span>` : ""}
+    ${all.length ? `<button class="fall" id="feedAll">ดูทั้งหมด ${all.length} ›</button>` : ""}`;
+  if ($("#feedDlg").open) renderFeedDlg();
 }
+function renderFeedDlg() {
+  const q = $("#feedQ").value.trim().toLowerCase();
+  const all = D.personnel.filter((p) => p.status_at).sort((a, b) => (a.status_at < b.status_at ? 1 : -1))
+    .filter((p) => !q || (p.rank + " " + p.name + " " + pointName(p.point_id)).toLowerCase().includes(q));
+  $("#feedCount").textContent = all.length + " รายการ";
+  $("#feedList").innerHTML = all.map((p) => `<div class="li"><span style="width:62px;font-variant-numeric:tabular-nums;color:var(--mute)">${tm(p.status_at).replace(" น.", "")}</span>${avatar(p, 30)}
+    <span class="n">${esc(p.rank)} ${esc(p.name)}<br><small class="hint">📍 ${esc(pointName(p.point_id))}</small></span>
+    <b class="${p.on_duty ? "g" : "r"}">${p.on_duty ? "เข้า" : "ออก"}</b></div>`).join("") || '<div class="hint">ไม่พบ</div>';
+}
+document.addEventListener("click", (e) => { if (e.target.closest("#feedAll")) { $("#feedQ").value = ""; renderFeedDlg(); $("#feedDlg").showModal(); } });
 function renderBoard() {
   document.querySelectorAll(".vbtn").forEach((b) => b.classList.toggle("act", b.dataset.v === view));
   $("#table").hidden = view !== "table"; $("#grid").hidden = view !== "cards"; $("#mapv").hidden = view !== "map";
