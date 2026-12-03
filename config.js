@@ -5,7 +5,7 @@ window.APP_CONFIG = {
   SUPABASE_URL: "https://ilmseajjmcnfukbggybv.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_j5dAF3aJAkjQcmXRU6rYUg_EEeXsaKp",
   // รหัสเข้าหน้า กอร.สั่งการ (เว้นว่าง = ไม่ต้องใส่รหัส)
-  COMMAND_PIN: "1111",
+  COMMAND_PIN: "",
   // ชื่อหน่วย/ภารกิจ แสดงบนหัวแอป
   MISSION_NAME: "กำลังพลจิตอาสา พื้นที่รับเสด็จฯ",
 };
