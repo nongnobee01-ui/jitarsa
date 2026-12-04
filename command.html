@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=12"></script>
-<script src="seed-data.js?v=12"></script>
-<script src="db.js?v=12"></script>
-<script src="maps.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="seed-data.js?v=13"></script>
+<script src="db.js?v=13"></script>
+<script src="maps.js?v=13"></script>
 <style>
   :root{--olive:#0b4aa8;--olive2:#0b4aa8;--gold:#f5c400;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#eef0e8;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#dfe2d6}
   *{box-sizing:border-box}
@@ -132,6 +132,7 @@
   .pop .pr small{margin-left:auto;color:var(--mute)}
   .dlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .dlist .pin{position:static;transform:none}
+  .callbtn{border:0;background:var(--green);color:#fff;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:14px;flex:none}
   /* แชท */
   .chat{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:460px;position:sticky;top:70px}
   .chat h3{margin:0;padding:12px 14px;border-bottom:1px solid var(--line);font-size:16px;display:flex;justify-content:space-between}
@@ -264,6 +265,15 @@
   <div style="padding:12px 16px"><input id="feedQ" placeholder="ค้นหาชื่อ / พื้นที่" style="width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px" oninput="renderFeedDlg()"></div>
   <div id="feedList" style="padding:0 16px 16px;max-height:65vh;overflow:auto"></div>
 </dialog>
+<dialog id="phoneDlg" style="width:min(360px,92vw)">
+  <div class="dh"><b>🔒 รหัสดูเบอร์โทร</b><button onclick="document.getElementById('phoneDlg').close()">×</button></div>
+  <form id="phoneForm" style="padding:16px;display:grid;gap:10px">
+    <div class="hint">ใส่รหัส 6 หลักครั้งเดียว เครื่องนี้จะจำไว้</div>
+    <input id="phonePin" type="password" inputmode="numeric" autocomplete="off" style="font:inherit;font-size:22px;text-align:center;letter-spacing:6px;padding:8px;border:1px solid var(--line);border-radius:10px">
+    <div id="phonePinMsg" class="hint" style="color:var(--red)"></div>
+    <button class="pbtn">ตกลง</button>
+  </form>
+</dialog>
 <dialog id="ackDlg">
   <div class="dh"><b id="ackTitle">การรับทราบ</b><button onclick="document.getElementById('ackDlg').close()">×</button></div>
   <div class="db" id="ackBody"></div>
@@ -353,7 +363,7 @@ function popup(z, xy) {
   const o = ppl.filter((p) => p.on_duty).length;
   const pos = xy ? `left:min(calc(${xy[0]}% + 14px), calc(100% - 280px));top:min(calc(${xy[1]}% + 14px), calc(100% - 330px))` : "position:relative;margin-top:8px";
   return `<div class="pop" style="${pos}"><h5><span>📍 ${esc(z)}</span><span><span class="g">${o}</span>/${ppl.length} ✕</span></h5>${ppl.map((p) =>
-    `<div class="pr ${p.on_duty ? "on" : "off"}"><span class="d"></span>${avatar(p, 28)}<span>${esc(p.rank)} ${esc(p.name)}</span><small>${p.on_duty ? "เข้า " + tm(p.status_at) : "ยังไม่เข้า"}</small></div>`).join("")}</div>`;
+    `<div class="pr ${p.on_duty ? "on" : "off"}"><span class="d"></span>${avatar(p, 28)}<span>${esc(p.rank)} ${esc(p.name)}</span><small>${p.on_duty ? "เข้า " + tm(p.status_at) : "ยังไม่เข้า"}</small>${p.has_phone ? `<button class="callbtn" data-call="${p.id}" style="width:26px;height:26px">📞</button>` : ""}</div>`).join("")}</div>`;
 }
 $("#mapv").addEventListener("click", (e) => {
   const t = e.target.closest("[data-mk]"); if (t) { mapKey = t.dataset.mk; popZone = null; renderMap(); return; }
@@ -361,6 +371,34 @@ $("#mapv").addEventListener("click", (e) => {
   if (e.target.closest(".pop")) { popZone = null; renderMap(); return; }
   popZone = null; renderMap();
 });
+
+// ---------- เบอร์โทร (ต้องใช้รหัส) ----------
+let phoneMap = null, pendingCall = null;
+async function loadPhones(pin) {
+  const r = await DB.fn("phone_get", { pin });
+  phoneMap = Object.fromEntries((r.phones || []).map((x) => [x.personnel_id, x.phone]));
+  ls.set("phone_pin", pin);
+}
+async function callPerson(id) {
+  const p = D.personnel.find((x) => x.id === id);
+  if (!phoneMap || !phoneMap[id]) {
+    const saved = ls.get("phone_pin");
+    if (saved) { try { await loadPhones(saved); } catch (e) { ls.set("phone_pin", null); } }
+  }
+  if (!phoneMap) { pendingCall = id; $("#phonePin").value = ""; $("#phonePinMsg").textContent = ""; $("#phoneDlg").showModal(); return; }
+  const ph = phoneMap[id];
+  if (!ph) { alert("ยังไม่มีเบอร์ของ " + (p ? p.rank + p.name : "")); return; }
+  const f = ph.length === 10 ? ph.slice(0, 3) + "-" + ph.slice(3, 6) + "-" + ph.slice(6) : ph;
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) location.href = "tel:" + ph;
+  else { try { await navigator.clipboard.writeText(ph); } catch (e) {} toastCmd(`📞 ${p ? p.rank + p.name : ""} — ${f} (คัดลอกแล้ว)`); }
+}
+function toastCmd(t) { let el = document.getElementById("cmdToast"); if (!el) { el = document.createElement("div"); el.id = "cmdToast"; el.style.cssText = "position:fixed;left:50%;top:80px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-size:15px"; document.body.appendChild(el); } el.textContent = t; el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => (el.style.display = "none"), 6000); }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-call]"); if (b) { e.stopPropagation(); callPerson(b.dataset.call); } });
+$("#phoneForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try { await loadPhones($("#phonePin").value.trim()); $("#phoneDlg").close(); if (pendingCall) callPerson(pendingCall); }
+  catch (er) { $("#phonePinMsg").textContent = er.message; }
+};
 
 function renderZones() {
   const groups = allGroups(), zones = [...new Set(groups.map((g) => zoneOf(g.pt)))];
@@ -451,7 +489,7 @@ function renderGrid() {
         const flash = !firstLoad && p.on_duty && prevOn.get(p.id) === false ? " flash" : "";
         return `<div class="person ${p.on_duty ? "on" : "off"}${flash}" title="${esc(p.phone || "")}"><span class="d"></span>${avatar(p, 34)}<span class="n">${esc(p.rank)} ${esc(p.name)} ${badges(p)}${p.position ? `<span class="pos">${esc(p.position)}</span>` : ""}</span>
           <small>${p.on_duty ? "เข้า " + tm(p.status_at) : p.status_at ? "ออก " + tm(p.status_at) : "—"}</small>
-          ${p.phone ? `<a href="tel:${esc(p.phone)}" title="โทร" style="text-decoration:none">📞</a>` : ""}</div>`;
+          ${p.has_phone ? `<button class="callbtn" data-call="${p.id}" title="โทร">📞</button>` : `<span title="ยังไม่มีเบอร์" style="opacity:.45">📵</span>`}</div>`;
       }).join("") || '<div class="empty" style="padding:8px">ยังไม่มีกำลังพลในจุดนี้</div>'}
     </div>`;
   }).join("");

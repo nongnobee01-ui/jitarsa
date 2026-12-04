@@ -56,6 +56,23 @@ Deno.serve(async (req) => {
       }
     }
 
+    // ---------- เบอร์โทร (เก็บในตาราง duty_phones ที่ anon อ่านไม่ได้) ----------
+    if (body.action === "phone_submit") {
+      const phone = String(body.phone || "").replace(/[^0-9]/g, "");
+      if (!/^0[0-9]{8,9}$/.test(phone)) return json({ error: "เบอร์ไม่ถูกต้อง" }, 400);
+      const { data: per } = await sb.from("duty_personnel").select("id").eq("id", body.personnel_id || "").maybeSingle();
+      if (!per) return json({ error: "ไม่พบรายชื่อ" }, 404);
+      await sb.from("duty_phones").upsert({ personnel_id: per.id, phone, source: "self", updated_at: new Date().toISOString() });
+      await sb.from("duty_personnel").update({ has_phone: true }).eq("id", per.id);
+      return json({ ok: true });
+    }
+    if (body.action === "phone_get") {
+      const { data: pin } = await sb.from("duty_secrets").select("v").eq("k", "phone_pin").maybeSingle();
+      if (!pin || String(body.pin || "") !== pin.v) return json({ error: "รหัสไม่ถูกต้อง" }, 403);
+      const { data } = await sb.from("duty_phones").select("personnel_id, phone");
+      return json({ ok: true, phones: data || [] });
+    }
+
     if (body.action === "unsubscribe") {
       if (body.endpoint) await sb.from("duty_push_subs").delete().eq("endpoint", body.endpoint);
       return json({ ok: true });

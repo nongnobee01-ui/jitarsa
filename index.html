@@ -24,10 +24,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=12"></script>
-<script src="seed-data.js?v=12"></script>
-<script src="db.js?v=12"></script>
-<script src="knowledge.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="seed-data.js?v=13"></script>
+<script src="db.js?v=13"></script>
+<script src="knowledge.js?v=13"></script>
 <style>
   :root{--olive:#0b4aa8;--olive2:#0b4aa8;--gold:#f5c400;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#f3f4ef;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#e3e5dc}
   *{box-sizing:border-box}
@@ -185,6 +185,9 @@
   #notifBox .tx small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
   #notifBox button{border:0;background:var(--olive);color:#fff;border-radius:10px;padding:10px 12px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
   #notifBox .x{background:none;color:var(--mute);padding:4px 6px;font-weight:400}
+  .phonecard{border:2px solid #f59e0b;background:#fffbeb}
+  .phonecard .prow{display:flex;gap:8px;margin-top:8px}
+  .phonecard .prow input{flex:1;font-size:18px;padding:10px}
   .toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;opacity:0;transition:.25s;pointer-events:none}
   .toast.show{opacity:.92}
 </style>
@@ -439,6 +442,7 @@ $("#pickList").addEventListener("click", (e) => {
   me = p.id; ls.set("duty_me", me); tab = "duty"; pushDone = false; render();
 });
 
+let phoneDraft = "";
 function renderDuty(p) {
   const on = p.on_duty;
   $("#s-duty").innerHTML = `
@@ -460,6 +464,11 @@ function renderDuty(p) {
       <span class="box">${on ? "✓" : ""}</span>
       <span>${on ? "<b>เข้าปฏิบัติงานแล้ว</b><small>แตะอีกครั้งเพื่อเอาติกออก (OFF DUTY)</small>" : "<b>ติกเพื่อเข้าปฏิบัติงาน</b><small>แตะช่องนี้เมื่อถึงพื้นที่ " + esc(pointName(p.point_id)) + " แล้ว</small>"}</span>
     </button>
+    ${p.has_phone ? "" : `<div class="card phonecard">
+      <b>📞 ยังไม่มีเบอร์ติดต่อของท่านในระบบ</b>
+      <div class="hint">กรอกเบอร์มือถือไว้ให้ กอร. ติดต่อได้ในวันงาน (เบอร์จะเห็นเฉพาะ กอร.)</div>
+      <div class="prow"><input id="phoneIn" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx" value="${esc(phoneDraft)}" maxlength="12"><button class="ackbtn" id="phoneSave">บันทึก</button></div>
+      <div class="hint" id="phoneMsg"></div></div>`}
     <button class="knowbtn" id="goKnow">📖 ความรู้เพิ่มเติม — คำที่มักจะพูดผิด</button>
     <div style="text-align:center;margin-top:14px"><button class="link" id="switch">ไม่ใช่ชื่อนี้? เปลี่ยนผู้ใช้</button></div>`;
   $("#toggle").onclick = async () => {
@@ -469,6 +478,19 @@ function renderDuty(p) {
     catch (e) { alert("บันทึกไม่สำเร็จ: " + e.message); }
     busy = false; refresh();
   };
+  if ($("#phoneIn")) {
+    $("#phoneIn").oninput = (e) => (phoneDraft = e.target.value);
+    $("#phoneSave").onclick = async () => {
+      const ph = $("#phoneIn").value.replace(/[^0-9]/g, "");
+      if (!/^0[0-9]{8,9}$/.test(ph)) { $("#phoneMsg").textContent = "❌ กรอกเบอร์ 9–10 หลัก ขึ้นต้นด้วย 0"; return; }
+      $("#phoneSave").disabled = true; $("#phoneMsg").textContent = "กำลังบันทึก…";
+      try {
+        if (DB.live) await DB.fn("phone_submit", { personnel_id: p.id, phone: ph });
+        await DB.updatePersonnel(p.id, { has_phone: true });
+        phoneDraft = ""; toast("บันทึกเบอร์แล้ว ✓"); refresh();
+      } catch (er) { $("#phoneMsg").textContent = "❌ " + er.message; $("#phoneSave").disabled = false; }
+    };
+  }
   $("#goKnow").onclick = () => { tab = "know"; ls.set("duty_tab", tab); render(); setTimeout(() => $("#know").scrollIntoView({ behavior: "smooth" }), 50); };
   $("#switch").onclick = () => { me = null; ls.set("duty_me", null); $("#pickInput").value = ""; render(); };
 }
