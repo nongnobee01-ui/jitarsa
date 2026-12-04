@@ -464,8 +464,8 @@ function renderDuty(p) {
       <span class="box">${on ? "✓" : ""}</span>
       <span>${on ? "<b>เข้าปฏิบัติงานแล้ว</b><small>แตะอีกครั้งเพื่อเอาติกออก (OFF DUTY)</small>" : "<b>ติกเพื่อเข้าปฏิบัติงาน</b><small>แตะช่องนี้เมื่อถึงพื้นที่ " + esc(pointName(p.point_id)) + " แล้ว</small>"}</span>
     </button>
-    ${p.has_phone ? "" : `<div class="card phonecard">
-      <b>📞 ยังไม่มีเบอร์ติดต่อของท่านในระบบ</b>
+    ${p.phone_mobile ? "" : `<div class="card phonecard">
+      <b>📞 ${p.has_phone ? "ยังไม่มีเบอร์มือถือของท่านในระบบ (มีแค่เบอร์สำนักงาน)" : "ยังไม่มีเบอร์ติดต่อของท่านในระบบ"}</b>
       <div class="hint">กรอกเบอร์มือถือไว้ให้ กอร. ติดต่อได้ในวันงาน (เบอร์จะเห็นเฉพาะ กอร.)</div>
       <div class="prow"><input id="phoneIn" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx" value="${esc(phoneDraft)}" maxlength="12"><button class="ackbtn" id="phoneSave">บันทึก</button></div>
       <div class="hint" id="phoneMsg"></div></div>`}
@@ -486,7 +486,7 @@ function renderDuty(p) {
       $("#phoneSave").disabled = true; $("#phoneMsg").textContent = "กำลังบันทึก…";
       try {
         if (DB.live) await DB.fn("phone_submit", { personnel_id: p.id, phone: ph });
-        await DB.updatePersonnel(p.id, { has_phone: true });
+        await DB.updatePersonnel(p.id, { has_phone: true, phone_mobile: true });
         phoneDraft = ""; toast("บันทึกเบอร์แล้ว ✓"); refresh();
       } catch (er) { $("#phoneMsg").textContent = "❌ " + er.message; $("#phoneSave").disabled = false; }
     };

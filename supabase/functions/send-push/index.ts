@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
       const { data: per } = await sb.from("duty_personnel").select("id").eq("id", body.personnel_id || "").maybeSingle();
       if (!per) return json({ error: "ไม่พบรายชื่อ" }, 404);
       await sb.from("duty_phones").upsert({ personnel_id: per.id, phone, source: "self", updated_at: new Date().toISOString() });
-      await sb.from("duty_personnel").update({ has_phone: true }).eq("id", per.id);
+      await sb.from("duty_personnel").update({ has_phone: true, phone_mobile: true }).eq("id", per.id);
       return json({ ok: true });
     }
     if (body.action === "phone_get") {
