@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=13"></script>
-<script src="seed-data.js?v=13"></script>
-<script src="db.js?v=13"></script>
-<script src="maps.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="seed-data.js?v=14"></script>
+<script src="db.js?v=14"></script>
+<script src="maps.js?v=14"></script>
 <style>
   :root{--olive:#0b4aa8;--olive2:#0b4aa8;--gold:#f5c400;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#eef0e8;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#dfe2d6}
   *{box-sizing:border-box}
@@ -133,6 +133,10 @@
   .dlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .dlist .pin{position:static;transform:none}
   .callbtn{border:0;background:var(--green);color:#fff;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:14px;flex:none}
+  .tel{display:block;font-size:13px;margin-top:1px}
+  .tel a{color:#0b4aa8;font-weight:700;text-decoration:none;white-space:nowrap;margin-right:6px}
+  .tel a:hover{text-decoration:underline}
+  .tel.none{color:var(--mute);font-weight:400}
   /* แชท */
   .chat{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:460px;position:sticky;top:70px}
   .chat h3{margin:0;padding:12px 14px;border-bottom:1px solid var(--line);font-size:16px;display:flex;justify-content:space-between}
@@ -314,7 +318,7 @@ DB.subscribe(refresh);
 
 const pointName = (id) => (D.points.find((p) => p.id === id) || {}).name || "ไม่ระบุจุด";
 
-function render() { renderKpi(); renderZones(); renderFeed(); renderBoard(); renderChat(); if ($("#mgr").open) renderMgr(); if (openAck) showAck(openAck); }
+function render() { ensurePhones(); renderKpi(); renderZones(); renderFeed(); renderBoard(); renderChat(); if ($("#mgr").open) renderMgr(); if (openAck) showAck(openAck); }
 
 function renderKpi() {
   const tot = D.personnel.length, on = D.personnel.filter((p) => p.on_duty).length, pct = tot ? Math.round((on / tot) * 100) : 0;
@@ -363,7 +367,7 @@ function popup(z, xy) {
   const o = ppl.filter((p) => p.on_duty).length;
   const pos = xy ? `left:min(calc(${xy[0]}% + 14px), calc(100% - 280px));top:min(calc(${xy[1]}% + 14px), calc(100% - 330px))` : "position:relative;margin-top:8px";
   return `<div class="pop" style="${pos}"><h5><span>📍 ${esc(z)}</span><span><span class="g">${o}</span>/${ppl.length} ✕</span></h5>${ppl.map((p) =>
-    `<div class="pr ${p.on_duty ? "on" : "off"}"><span class="d"></span>${avatar(p, 28)}<span>${esc(p.rank)} ${esc(p.name)}</span><small>${p.on_duty ? "เข้า " + tm(p.status_at) : "ยังไม่เข้า"}</small>${p.has_phone ? `<button class="callbtn" data-call="${p.id}" style="width:26px;height:26px">📞</button>` : ""}</div>`).join("")}</div>`;
+    `<div class="pr ${p.on_duty ? "on" : "off"}"><span class="d"></span>${avatar(p, 28)}<span>${esc(p.rank)} ${esc(p.name)}${telHtml(p)}</span><small>${p.on_duty ? "เข้า " + tm(p.status_at) : "ยังไม่เข้า"}</small></div>`).join("")}</div>`;
 }
 $("#mapv").addEventListener("click", (e) => {
   const t = e.target.closest("[data-mk]"); if (t) { mapKey = t.dataset.mk; popZone = null; renderMap(); return; }
@@ -377,15 +381,26 @@ let phoneMap = null, pendingCall = null;
 async function loadPhones(pin) {
   const r = await DB.fn("phone_get", { pin });
   phoneMap = Object.fromEntries((r.phones || []).map((x) => [x.personnel_id, x.phone]));
-  ls.set("phone_pin", pin);
+}
+let phoneLoading = false, phoneLoadedAt = 0;
+const fmtTel = (n) => (n.length === 10 ? n.slice(0, 3) + "-" + n.slice(3, 6) + "-" + n.slice(6) : n.length === 9 ? n.slice(0, 2) + "-" + n.slice(2, 5) + "-" + n.slice(5) : n);
+function telHtml(p) {
+  const raw = phoneMap && phoneMap[p.id];
+  if (!raw) return p.has_phone ? '<span class="tel">📞 …</span>' : '<span class="tel none">📵 ยังไม่มีเบอร์</span>';
+  return '<span class="tel">' + raw.split(",").filter(Boolean).map((n) => `<a href="tel:${n}" onclick="event.stopPropagation()">📞 ${fmtTel(n)}</a>`).join(" ") + "</span>";
+}
+async function ensurePhones() {
+  // โหลดเบอร์ตอนเปิด และเมื่อมีคนกรอกเบอร์ใหม่ (has_phone แต่ยังไม่มีในรายการ) — เว้นอย่างน้อย 20 วิ
+  const missing = phoneMap && D.personnel.some((p) => p.has_phone && !phoneMap[p.id]);
+  if (phoneLoading || (phoneMap && !missing) || Date.now() - phoneLoadedAt < 20000) return;
+  phoneLoading = true;
+  try { await loadPhones(""); phoneLoadedAt = Date.now(); renderBoard(); } catch (e) { console.warn("phones", e); phoneLoadedAt = Date.now(); }
+  phoneLoading = false;
 }
 async function callPerson(id) {
   const p = D.personnel.find((x) => x.id === id);
-  if (!phoneMap || !phoneMap[id]) {
-    const saved = ls.get("phone_pin");
-    if (saved) { try { await loadPhones(saved); } catch (e) { ls.set("phone_pin", null); } }
-  }
-  if (!phoneMap) { pendingCall = id; $("#phonePin").value = ""; $("#phonePinMsg").textContent = ""; $("#phoneDlg").showModal(); return; }
+  if (!phoneMap || !phoneMap[id]) { phoneLoadedAt = 0; await ensurePhones(); }
+  if (!phoneMap) { toastCmd("โหลดเบอร์ไม่ได้ ลองใหม่อีกครั้ง"); return; }
   const raw = phoneMap[id];
   if (!raw) { toastCmd("ยังไม่มีเบอร์ของ " + (p ? p.rank + p.name : "")); return; }
   const nums = raw.split(",").filter(Boolean), ph = nums[0];
@@ -488,9 +503,9 @@ function renderGrid() {
       <div class="pbar"><i style="width:${pct}%"></i></div>
       ${show.map((p) => {
         const flash = !firstLoad && p.on_duty && prevOn.get(p.id) === false ? " flash" : "";
-        return `<div class="person ${p.on_duty ? "on" : "off"}${flash}" title="${esc(p.phone || "")}"><span class="d"></span>${avatar(p, 34)}<span class="n">${esc(p.rank)} ${esc(p.name)} ${badges(p)}${p.position ? `<span class="pos">${esc(p.position)}</span>` : ""}</span>
+        return `<div class="person ${p.on_duty ? "on" : "off"}${flash}" title="${esc(p.phone || "")}"><span class="d"></span>${avatar(p, 34)}<span class="n">${esc(p.rank)} ${esc(p.name)} ${badges(p)}${p.position ? `<span class="pos">${esc(p.position)}</span>` : ""}${telHtml(p)}</span>
           <small>${p.on_duty ? "เข้า " + tm(p.status_at) : p.status_at ? "ออก " + tm(p.status_at) : "—"}</small>
-          ${p.has_phone ? `<button class="callbtn" data-call="${p.id}" title="โทร">📞</button>` : `<span title="ยังไม่มีเบอร์" style="opacity:.45">📵</span>`}</div>`;
+</div>`;
       }).join("") || '<div class="empty" style="padding:8px">ยังไม่มีกำลังพลในจุดนี้</div>'}
     </div>`;
   }).join("");

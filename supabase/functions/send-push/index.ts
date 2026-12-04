@@ -67,8 +67,7 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
     if (body.action === "phone_get") {
-      const { data: pin } = await sb.from("duty_secrets").select("v").eq("k", "phone_pin").maybeSingle();
-      if (!pin || String(body.pin || "") !== pin.v) return json({ error: "รหัสไม่ถูกต้อง" }, 403);
+      // ไม่ต้องใช้รหัส (ตามที่ผู้ดูแลกำหนด) — หน้า กอร. ดึงเบอร์ได้เลย
       const { data } = await sb.from("duty_phones").select("personnel_id, phone");
       return json({ ok: true, phones: data || [] });
     }
