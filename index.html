@@ -24,10 +24,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=14"></script>
-<script src="seed-data.js?v=14"></script>
-<script src="db.js?v=14"></script>
-<script src="knowledge.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="seed-data.js?v=15"></script>
+<script src="db.js?v=15"></script>
+<script src="knowledge.js?v=15"></script>
 <style>
   :root{--olive:#0b4aa8;--olive2:#0b4aa8;--gold:#f5c400;--green:#16a34a;--green-bg:#dcfce7;--red:#dc2626;--red-bg:#fee2e2;--bg:#f3f4ef;--card:#fff;--ink:#1f2418;--mute:#6b7262;--line:#e3e5dc}
   *{box-sizing:border-box}
@@ -168,6 +168,21 @@
   .klbl{font-size:12px;font-weight:800;color:var(--mute);margin-top:8px}
   .klbl.bad{color:var(--red)} .klbl.good{color:var(--green)}
   .kn{color:#3d4235}
+  /* อินโฟกราฟิกความรู้ */
+  .kgal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+  .kgi{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column}
+  .kgi img{width:100%;aspect-ratio:2/3;object-fit:cover;object-position:top;display:block;background:#f3f0e4}
+  .kgi.wide{grid-column:1/-1} .kgi.wide img{aspect-ratio:16/9}
+  .kgi span{padding:7px 9px;font-size:13px;font-weight:700;line-height:1.35}
+  #kview{position:fixed;inset:0;z-index:50;background:#111;display:flex;flex-direction:column}
+  #kview[hidden]{display:none}
+  #kview .kvh{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;color:#fff;font-size:14px;font-weight:700}
+  #kview .kvh .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #kview button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer}
+  #kview .kvb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
+  #kview .kvb img{display:block;width:100%;height:auto;margin:0 auto}
+  #kview.zoom .kvb img{width:220%;max-width:none}
+  #kview .kvf{display:flex;justify-content:space-between;padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
   /* หน้าต่างคำสั่งค้างไว้ */
   #pin{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:6;max-width:544px;margin:0 auto;background:#fff;border:2px solid var(--olive);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);overflow:hidden}
   #pin[hidden]{display:none}
@@ -225,6 +240,8 @@
 
     <section id="know">
       <h3 class="sec know-h">📖 ความรู้เพิ่มเติม</h3>
+      <div class="card kintro"><b>อินโฟกราฟิกความรู้</b><br><small>พระราชพิธีถวายพระเพลิงพระบรมศพ — แตะภาพเพื่อดูเต็มจอ แตะอีกครั้งเพื่อขยาย</small></div>
+      <div class="kgal" id="kgal"></div>
       <div class="card kintro"><b>คำที่มักจะพูดผิด</b><br><small>คำที่ถูกต้อง (งานพระบรมศพ 902) — แตะแต่ละข้อเพื่อดูคำอธิบาย</small></div>
       <div class="searchbox" style="position:static"><span>🔎</span><input id="knowInput" type="search" placeholder="ค้นหาคำ เช่น พระโกศ, ฉัตร" autocomplete="off"></div>
       <div id="knowList" style="margin-top:10px"></div>
@@ -232,6 +249,9 @@
   </section>
   <section class="pane" id="s-msg" hidden>
     <div class="card" id="pushStat"></div><div id="msgList"></div></section>
+<div id="kview" hidden><div class="kvh"><span class="grow" id="kvT"></span><button id="kvZ">🔍 ขยาย</button><button id="kvX">✕ ปิด</button></div>
+  <div class="kvb" id="kvB"><img id="kvI" alt=""></div>
+  <div class="kvf"><button id="kvP">‹ ก่อนหน้า</button><span id="kvN" style="color:#ccc;align-self:center;font-size:13px"></span><button id="kvNx">ถัดไป ›</button></div></div>
 </main>
 
 <div id="pin" hidden></div>
@@ -469,7 +489,7 @@ function renderDuty(p) {
       <div class="hint">กรอกเบอร์มือถือไว้ให้ กอร. ติดต่อได้ในวันงาน (เบอร์จะเห็นเฉพาะ กอร.)</div>
       <div class="prow"><input id="phoneIn" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx" value="${esc(phoneDraft)}" maxlength="12"><button class="ackbtn" id="phoneSave">บันทึก</button></div>
       <div class="hint" id="phoneMsg"></div></div>`}
-    <button class="knowbtn" id="goKnow">📖 ความรู้เพิ่มเติม — คำที่มักจะพูดผิด</button>
+    <button class="knowbtn" id="goKnow">📖 ความรู้เพิ่มเติม — อินโฟกราฟิก / คำที่มักจะพูดผิด</button>
     <div style="text-align:center;margin-top:14px"><button class="link" id="switch">ไม่ใช่ชื่อนี้? เปลี่ยนผู้ใช้</button></div>`;
   $("#toggle").onclick = async () => {
     if (on && !confirm("เอาติกออก = OFF DUTY ออกจากการปฏิบัติงาน\nยืนยัน?")) return;
@@ -549,6 +569,28 @@ function personRow(x, p, ptName) {
 }
 $("#zoneSum").addEventListener("click", (e) => { const b = e.target.closest("[data-z]"); if (!b) return; zoneSel = zoneSel === b.dataset.z ? "" : b.dataset.z; renderAll(meP() || NOBODY); });
 $("#allList").addEventListener("click", (e) => { const r = e.target.closest("[data-pt]"); if (!r) return; const id = r.dataset.pt; openPts.has(id) ? openPts.delete(id) : openPts.add(id); renderAll(meP() || NOBODY); });
+
+// ---------- อินโฟกราฟิกความรู้ ----------
+const KIMG = [
+  ["k2-schedule", "ภาพรวมกำหนดการและเส้นทางริ้วขบวน 15–19 ธ.ค. 69", 1],
+  ["k1-prarachaprawat", "พระราชประวัติ สมเด็จพระนางเจ้าสิริกิติ์ พระบรมราชชนนีพันปีหลวง"],
+  ["k3-rio-khabuan", "ริ้วขบวนพระบรมราชอิสริยยศ ทั้ง 6 ริ้วขบวน"],
+  ["k4-ratcharot", "ราชรถและพระราชยาน"],
+  ["k5-phrakot", "เกร็ดความรู้พระโกศทองใหญ่"],
+  ["k6-phra-borommaatthi", "พระบรมอัฐิ และพระบรมราชสรีรางคาร"],
+];
+$("#kgal").innerHTML = KIMG.map(([f, t, w], i) => `<button class="kgi${w ? " wide" : ""}" data-ki="${i}"><img src="img/know/${f}-t.jpg" alt="${esc(t)}" loading="lazy"><span>${esc(t)}</span></button>`).join("");
+let kvi = 0;
+function kvShow(i) {
+  kvi = (i + KIMG.length) % KIMG.length; const [f, t] = KIMG[kvi];
+  $("#kvI").src = `img/know/${f}.jpg`; $("#kvT").textContent = t; $("#kvN").textContent = `${kvi + 1} / ${KIMG.length}`;
+  $("#kview").classList.remove("zoom"); $("#kvZ").textContent = "🔍 ขยาย"; $("#kvB").scrollTo(0, 0);
+}
+function kvZoom() { const z = $("#kview").classList.toggle("zoom"); $("#kvZ").textContent = z ? "↩ พอดีจอ" : "🔍 ขยาย"; }
+$("#kgal").addEventListener("click", (e) => { const b = e.target.closest("[data-ki]"); if (!b) return; kvShow(+b.dataset.ki); $("#kview").hidden = false; document.body.style.overflow = "hidden"; });
+$("#kvX").onclick = () => { $("#kview").hidden = true; document.body.style.overflow = ""; };
+$("#kvZ").onclick = kvZoom; $("#kvI").onclick = kvZoom;
+$("#kvP").onclick = () => kvShow(kvi - 1); $("#kvNx").onclick = () => kvShow(kvi + 1);
 
 // ---------- ความรู้เพิ่มเติม ----------
 function renderKnow() {
